@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bottom Up</title>
+<meta name="claude:search" content="A beginner-friendly stock report card. Type a ticker or company and it researches the company, then grades it A to F on staying power, growth, profitability, reliability, financial health, management, accounting and price, with every line in plain English and the math behind it. Pink financial-newspaper look with letter grades and colored dots. Also called a stock checker, stock screener or stock scorecard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff5f1,#271d19);--ink:light-dark(#1a1817,#f4e9e4);--mute:light-dark(#614f48,#bca9a1);--line:light-dark(#f0cdc3,#3d2e28);--good:light-dark(#0d7680,#2f97a1);--ok:light-dark(#9a6b00,#a87c1c);--bad:light-dark(#990f3d,#b83a60);--na:light-dark(#d6bdb5,#54433d);--hd:light-dark(#1a1817,#0e0a09);--hdt:light-dark(#ffe3dc,#f4e9e4);--gold:light-dark(#f5b82e,#8a5f00)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
+a{color:var(--good)}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><div style="position:sticky;top:0;z-index:9999;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:7px 14px;background:#14213d;color:#fff;font:600 13px/1.3 system-ui,sans-serif"><a href="../index.html" style="color:#fff;text-decoration:none">&larr; Hussein Roberts</a><span style="opacity:.8;font-weight:400">Demo: saved reports</span></div>
+
+<style>
+header{background:var(--hd);color:var(--hdt);padding:22px 0 18px}
+header h1{font-size:clamp(34px,7vw,48px);letter-spacing:-.02em}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hbtn{min-height:40px;padding:0 16px;border:1.5px solid currentColor;border-radius:20px;background:transparent;color:inherit;font-size:15px;font-weight:600;flex:none}
+.hbtn[aria-pressed=true]{background:var(--hdt);color:#1a1817;border-color:var(--hdt)}
+header .tag{margin:4px 0 14px;opacity:.85}
+#f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#q{min-height:50px;padding:10px 14px;border:0;border-radius:10px;background:var(--hdt);color:#1a1817;font-weight:600;width:100%}
+#q::placeholder{font-weight:400;color:#7a6760}
+#go{min-height:50px;padding:0 22px;border:0;border-radius:10px;background:#0d7680;color:#fff;font-weight:800}
+#go:disabled{opacity:.6;cursor:wait}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:14px;align-items:center}
+.chips span{opacity:.7;margin-right:2px}
+.chips button{min-height:36px;padding:0 13px;border:1.5px solid currentColor;border-radius:18px;background:transparent;color:inherit;font-size:14px;font-weight:600;opacity:.9}
+.msg{margin:10px 0 0;font-size:14px;min-height:0}
+.msg:empty{display:none}
+</style>
+<header><div class="wrap">
+  <div class="hrow"><h1>Bottom Up</h1><button type="button" id="lbBtn" class="hbtn" aria-pressed="false">Leaderboard</button></div>
+  <p class="tag">Type a stock. Get a plain-English report card.</p>
+  <form id="f"><input id="q" placeholder="Ticker or company name" autocomplete="off" spellcheck="false" aria-label="Stock ticker or company name"><button id="go">Check</button></form>
+  <div class="chips" id="tries"><span>Try</span><button type="button" data-try="KO">KO</button><button type="button" data-try="COST">COST</button><button type="button" data-try="AAPL">AAPL</button></div>
+  <div class="chips" id="recent" hidden></div>
+  <p class="msg" id="msg" role="status"></p>
+</div></header>
+
+<main class="wrap">
+
+<style>
+.card{background:var(--card);border-radius:14px;padding:20px;margin-top:16px}
+.ex{display:inline-block;font-size:13px;font-weight:600;color:var(--mute);background:var(--bg);border-radius:6px;padding:3px 9px;margin:0 0 12px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.top h2{font-size:clamp(25px,5.5vw,34px);letter-spacing:-.01em}
+.meta{margin:5px 0 0;color:var(--mute);font-size:14px}
+.refresh{min-height:36px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font-size:14px;font-weight:600;flex:none}
+.one{margin:12px 0 0;font-size:17px}
+.rank{margin-top:10px;min-height:36px;padding:0 14px;border:1.5px solid var(--line);border-radius:18px;background:transparent;color:var(--ink);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.rank b{font-size:17px;font-weight:800}
+.rank.top{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rank.top b{color:var(--gold)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tags:empty{display:none}
+.tags button{min-height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
+.tags button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.taginfo{font-size:14px;color:var(--mute);margin:8px 0 0}
+.grade{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-top:18px;padding-top:18px;border-top:1.5px solid var(--line)}
+.letter{width:84px;height:84px;border-radius:20px;display:grid;place-items:center;font-size:54px;font-weight:800;color:#fff;background:var(--na);line-height:1}
+.gw{margin:0;font-size:21px}.gw b{font-weight:800}.gw span{color:var(--mute);font-size:15px;margin-left:6px;font-weight:400}
+#gline{margin:4px 0 0}
+.plain{margin:16px 0 0;font-size:16px;line-height:1.6;padding:12px 14px;background:var(--bg);border-radius:10px}
+.notice{background:var(--card);border-left:4px solid var(--ok);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.notice button,.load button{min-height:38px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink);font-weight:600;font-size:14px}
+</style>
+<section id="report" aria-live="polite">
+  <div class="card">
+    <p class="ex" id="ex" hidden>Example · made-up company</p>
+    <div class="top"><div><h2 id="name"></h2><p class="meta" id="meta"></p><button type="button" class="rank" id="rank" hidden></button></div><button type="button" class="refresh" id="refresh" hidden>Refresh</button></div>
+    <p class="one" id="one"></p>
+    <div class="tags" id="tags"></div>
+    <p class="taginfo" id="tagInfo" hidden></p>
+    <div class="grade"><div class="letter" id="letter">?</div><div><p class="gw"><b id="gword"></b><span id="gscore"></span></p><p id="gline"></p></div></div>
+    <p class="plain" id="plain" hidden></p>
+  </div>
+  <div class="notice" id="notice" hidden></div>
+
+<style>
+.lbl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:21px;margin:30px 0 10px}
+.lbl span{font-size:13px;font-weight:400;color:var(--mute)}
+.rc{background:var(--card);border-radius:14px;overflow:hidden}
+.sec+.sec{border-top:1.5px solid var(--line)}
+.sh{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px;cursor:pointer;min-height:68px}
+.sh:focus-visible{outline:3px solid var(--good);outline-offset:-3px}
+.sh b{display:block;font-size:18px;font-weight:800}
+.sh small{display:block;font-size:13px;color:var(--mute)}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--na);flex:none;display:inline-block}
+.dot.good{background:var(--good)}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
+.pill{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:25px;color:#fff;background:var(--na)}
+.items{display:none;padding:0 18px 8px}
+.sec.open .items{display:block}
+.it{border-top:1px solid var(--line)}
+.ih{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:10px minmax(0,1fr);gap:12px;padding:12px 0;cursor:pointer}
+.ih:focus-visible{outline:3px solid var(--good)}
+.ih .dot{margin-top:7px}
+.ih b{display:block;font-weight:600;font-size:14px;color:var(--mute)}
+.ih .r{display:block;font-size:16px}
+.more{display:none;margin:0 0 12px 22px;padding:12px 14px;background:var(--bg);border-radius:10px;font-size:14px}
+.it.open .more{display:block}
+.more p{margin:0 0 7px}
+.more .math{color:var(--mute)}
+.more .nums{font-weight:600}
+.kn{margin:4px 0 10px;padding:12px 14px;background:var(--bg);border-radius:10px}
+.kn h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.kn div{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:6px 0;border-top:1px solid var(--line)}
+.kn div:first-of-type{border-top:0}
+.kn span{font-size:14px}.kn b{font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.kn small{grid-column:1/-1;color:var(--mute);font-size:12.5px}
+.fix{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:end;margin-top:10px}
+.fix>span{width:100%;font-size:13px;color:var(--mute)}
+.fix label{display:grid;gap:3px;font-size:13px;color:var(--mute);flex:1 1 150px}
+.fix input{min-height:40px;padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+.fix button{min-height:38px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600}
+.fix button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fix .reset{border:0;background:none;text-decoration:underline;color:var(--mute);padding:0 4px}
+</style>
+  <h3 class="lbl">Report card <span>Tap any line to learn more</span></h3>
+  <div class="rc" id="rc"></div>
+
+<style>
+.news dl{margin:0;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px 14px}
+.news dt{font-weight:600;color:var(--mute);font-size:14px;padding-top:1px}
+.news dd{margin:0}
+.news ul{margin:0;padding-left:18px}
+@media(max-width:520px){.news dl{grid-template-columns:minmax(0,1fr);gap:2px}.news dd{margin-bottom:10px}}
+.srcs{margin-top:22px;font-size:14px}
+.srcs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.srcs ul{padding-left:20px;margin:0}
+footer{font-size:13px;color:var(--mute);margin:24px 0 50px}
+</style>
+  <h3 class="lbl">News and what's next</h3>
+  <div class="card news" id="news" style="margin-top:0"></div>
+  <details class="srcs" id="srcBox"><summary>Where the numbers came from</summary><ul id="srcs"></ul></details>
+  <footer>Numbers come from an AI web search and can be wrong or out of date. Tap a line to fix it. For learning, not investment advice.</footer>
+</section>
+
+<style>
+.lbhead{margin-top:22px}
+.lbhead h2{font-size:clamp(28px,6vw,36px)}
+.lbhead p{margin:4px 0 0;color:var(--mute)}
+.lbnote{font-size:15px;margin:12px 0 0}
+.lb{list-style:none;padding:0;margin:14px 0 0;background:var(--card);border-radius:14px;overflow:hidden}
+.lb li+li{border-top:1px solid var(--line)}
+.lb button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:2.6em minmax(0,1fr) auto 2em;gap:12px;align-items:center;padding:10px 16px;cursor:pointer;min-height:60px}
+.lb button:focus-visible{outline:3px solid var(--good);outline-offset:-3px}
+.rk{font-weight:800;font-size:19px;text-align:center;border-radius:10px;padding:5px 0}
+.nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{display:block;color:var(--mute);font-size:13px}
+.lb .pill{width:36px;height:36px;font-size:18px;border-radius:9px}
+.lb .sc{font-weight:800;text-align:end}
+.lb li.me{background:var(--bg)}
+.lb li.me .rk{background:var(--ink);color:var(--gold)}
+.lb li.cut{padding:9px 16px;font-size:13px;color:var(--mute);text-align:center;background:var(--bg)}
+.morebtn{margin-top:10px;min-height:44px;width:100%;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-weight:600}
+.addlist{margin-top:18px}
+.addlist summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800;list-style:none}
+.addlist summary::-webkit-details-marker{display:none}
+.addlist summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:400}
+.addlist[open] summary::after{content:"–"}
+.addlist p{margin:6px 0 0;font-size:14px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.addlist textarea{width:100%;min-height:84px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.presets button,.brow button{min-height:40px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink);font-size:14px;font-weight:600}
+.brow{display:flex;gap:8px;margin-top:10px}
+.brow #bgo{background:var(--ink);color:var(--bg)}
+.bstat{font-size:14px;margin:10px 0 0}
+.bstat:empty{display:none}
+</style>
+<section id="board" hidden>
+  <div class="lbhead"><h2>Leaderboard</h2><p id="lbsub">Every stock checked here, ranked by score.</p></div>
+  <p class="lbnote" id="lbnote" hidden></p>
+  <ol class="lb" id="lb" hidden></ol>
+  <button type="button" class="morebtn" id="lbMore" hidden>Show all</button>
+  <details class="card addlist" id="addlist" hidden><summary>Add a list of stocks</summary>
+    <p class="mute">1 to 2 minutes per stock, using your Claude usage. Keep this page open while it runs.</p>
+    <div class="presets"><button type="button" data-preset="dow">Dow 30</button><button type="button" data-preset="sp">S&amp;P 100</button></div>
+    <textarea id="blist" aria-label="Tickers to add" placeholder="Or type tickers: KO, PEP, MCD"></textarea>
+    <div class="brow"><button type="button" id="bgo">Add to leaderboard</button><button type="button" id="bstop" hidden>Stop</button></div>
+    <p class="bstat" id="bstat" role="status"></p>
+  </details>
+  <footer>Scores come from AI research and can be wrong. For learning, not investment advice.</footer>
+</section>
+
+<style>
+.load h2{font-size:26px}
+.load ul{list-style:none;padding:0;margin:16px 0}
+.load li{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:17px}
+.load li i{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);flex:none}
+.load li.run i{border-top-color:var(--good);animation:spin .9s linear infinite}
+.load li.done i{background:var(--good);border-color:var(--good)}
+.load li.fail i{background:var(--bad);border-color:var(--bad)}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<section id="loading" hidden>
+  <div class="card load"><h2 id="lt"></h2><ul id="parts"></ul><p class="mute" id="lnote">Usually takes 1 to 2 minutes.</p><button type="button" id="cancel">Cancel</button></div>
+</section>
+</main>
+
+<script src="demo-data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v === '' || v == null || typeof v === 'boolean') return null; const n = parseFloat(String(v).replace(/[−–]/g,'-').replace(/[,$%×x\s]/gi,'')); return isFinite(n) ? n : null; };
+const r1 = n => Math.abs(n) >= 10 ? Math.round(n) : Math.round(n*10)/10;
+const r2 = n => Math.round(n*100)/100;
+const d2 = n => n.toFixed(2);
+const P = n => r1(n) + '%';
+const X = n => r1(n) + '×';
+const money = m => { if (m == null) return '?'; const s = m < 0 ? '−' : '', a = Math.abs(m); return a >= 1000 ? `${s}$${r1(a/1000)}B` : `${s}$${Math.round(a)}M`; };
+const usd = n => n == null ? '?' : '$' + (Math.abs(n) >= 100 ? Math.round(n) : r2(n));
+const yrs = n => { const v = r1(n); return `${v} year${v === 1 ? '' : 's'}`; };
+const andList = a => a.length < 2 ? a.join('') : a.slice(0,-1).join(', ') + ' and ' + a.at(-1);
+const G = 'good', O = 'ok', B = 'bad', NA = 'na';
+
+const SECS = [
+  {id:'staying', name:'Staying power', sub:'Holding off rivals and change'},
+  {id:'growth', name:'Growth', sub:'Getting bigger, with room left'},
+  {id:'profit', name:'Profitability', sub:'How much money it really makes'},
+  {id:'reliab', name:'Reliability', sub:'Steady results, year after year'},
+  {id:'health', name:'Financial health', sub:'Debt and safety'},
+  {id:'mgmt', name:'Management', sub:'How it treats shareholders'},
+  {id:'acct', name:'Accounting', sub:'Whether the numbers add up'},
+  {id:'price', name:'Price', sub:'What you pay for what you get'}
+];
+const WTS = {
+  default:{staying:16,growth:12,profit:16,reliab:10,health:14,mgmt:10,acct:8,price:14},
+  fast:{staying:14,growth:20,profit:14,reliab:6,health:12,mgmt:10,acct:8,price:16},
+  stalwart:{staying:16,growth:10,profit:16,reliab:10,health:12,mgmt:10,acct:8,price:18},
+  slow:{staying:14,growth:6,profit:14,reliab:16,health:16,mgmt:8,acct:8,price:18},
+  cyclical:{staying:10,growth:8,profit:12,reliab:14,health:22,mgmt:10,acct:8,price:16},
+  turnaround:{staying:10,growth:8,profit:10,reliab:8,health:26,mgmt:14,acct:10,price:14},
+  asset:{staying:8,growth:6,profit:10,reliab:8,health:20,mgmt:14,acct:10,price:24}
+};
+const CATN = {slow:'Slow grower', stalwart:'Steady giant', fast:'Fast grower', cyclical:'Rides the economy', turnaround:'Comeback story', asset:'Hidden assets'};
+const CATD = {slow:'Big and mature, growing slowly. Often pays a dividend.', stalwart:'Big and steady, growing about 10% a year.', fast:'Growing 20% or more a year.', cyclical:'Profits rise and fall with the economy.', turnaround:'Hit trouble and is trying to recover.', asset:'Owns things worth more than the stock price suggests.'};
+const MOATS = {brand:'Brand or patents', switching:'Switching costs', network:'Network effect', cost:'Lowest costs', scale:'Room for only a few rivals'};
+const KL = {gm:'Gross margin (%)', revG:'Sales growth (% a year)', epsG:'Earnings growth (% a year)', roic:'Return on investment (%)', opM:'Profit margin (%)', fcfNI:'Cash per $1 of profit ($)', lossYears:'Losing years, out of 10', divYears:'Years paying a dividend', nde:'Debt ÷ yearly cash profit', cover:'Cash profit ÷ interest', curR:'Short-term assets ÷ bills', gwPct:'Goodwill and intangibles (% of assets)', roe:'Return on equity (%)', shareChg:'Share count change (% a year)', dollar:'Value added per $1 kept ($)', insiderPct:'Insiders own (%)', adjGap:'Adjusted above official (%)', arGap:'Points faster than sales', invGap:'Points faster than sales', pe:'P/E now', pe5:'Usual P/E (5-yr average)', evE:'EV/EBITDA now', peerEvE:'Rivals\' EV/EBITDA', peg:'PEG', fcfY:'Free cash flow yield (%)', peAvg:'Price ÷ 3-year average EPS'};
+const FIN_SKIP = {st:NA, txt:'Skipped: banks and insurers work differently.'};
+
+const RX = {
+  gm:{l:'Gross margin', v:M => M.gm, f:'%', how:'Gross profit ÷ sales'},
+  gmChg:{l:'Gross margin change, 3 yrs', v:M => M.gm != null && M.gm3 != null ? M.gm - M.gm3 : null, f:'pts', how:'Gross margin now minus 3 years ago'},
+  roic:{l:'Return on invested capital (ROIC)', v:M => M.roic, f:'%', how:'After-tax operating profit ÷ (debt + equity − cash)'},
+  capexS:{l:'Capex ÷ sales', v:M => M.raw.capex != null && M.raw.rev[0] > 0 ? Math.abs(M.raw.capex)/M.raw.rev[0]*100 : null, f:'%', how:'What it reinvests in equipment and buildings each year'},
+  revG:{l:'Sales growth, 3 yrs', v:M => M.revG, f:'%yr', how:'Yearly growth rate of sales'},
+  revG1:{l:'Sales growth, last year', v:M => M.revG1, f:'%', how:"This year's sales ÷ last year's, minus 1"},
+  opG:{l:'Operating profit growth, 3 yrs', v:M => { const a = M.raw.op[0], b = M.raw.op[3]; return a > 0 && b > 0 ? (Math.pow(a/b, 1/3) - 1)*100 : null; }, f:'%yr', how:'Yearly growth rate of operating profit'},
+  epsG:{l:'EPS growth, 3 yrs', v:M => M.epsG, f:'%yr', how:'Yearly growth rate of earnings per share'},
+  opM:{l:'Operating margin', v:M => M.opM, f:'%', how:'Operating profit ÷ sales'},
+  ebitdaM:{l:'EBITDA margin', v:M => M.ebitda != null && M.raw.rev[0] > 0 ? M.ebitda/M.raw.rev[0]*100 : null, f:'%', how:'(Operating profit + depreciation and amortization) ÷ sales'},
+  nm:{l:'Net margin', v:M => M.raw.ni0 != null && M.raw.rev[0] > 0 ? M.raw.ni0/M.raw.rev[0]*100 : null, f:'%', how:'Net income ÷ sales'},
+  fcfM:{l:'Free cash flow margin', v:M => M.fcf != null && M.raw.rev[0] > 0 ? M.fcf/M.raw.rev[0]*100 : null, f:'%', how:'(Operating cash flow − capex) ÷ sales'},
+  roe:{l:'Return on equity (ROE)', v:M => M.roe, f:'%', how:"Net income ÷ shareholders' equity"},
+  lossYears:{l:'Losing years, last 10', v:M => M.lossYears, f:'n', how:'Years with a net loss'},
+  vsHi:{l:'Operating margin vs. 10-yr high', v:M => M.opM != null && M.hi10 > 0 ? M.opM/M.hi10*100 : null, f:'%', how:"Today's margin as a share of its best year"},
+  opChg:{l:'Operating margin change, 3 yrs', v:M => M.opM != null && M.opM3 != null ? M.opM - M.opM3 : null, f:'pts', how:'Operating margin now minus 3 years ago'},
+  divYears:{l:'Years paying a dividend', v:M => M.divYears, f:'n', how:'Years in a row'},
+  de:{l:'Debt-to-equity', v:M => M.raw.debt != null && M.raw.eq > 0 ? M.raw.debt/M.raw.eq : null, f:'x', how:"Total debt ÷ shareholders' equity"},
+  nde:{l:'Net debt ÷ EBITDA', v:M => M.nde, f:'x', how:'(Debt − cash) ÷ EBITDA. Years of cash profit to pay off debt'},
+  cover:{l:'Interest coverage', v:M => M.cover, f:'x', how:'EBITDA ÷ interest expense'},
+  curR:{l:'Current ratio', v:M => M.curR, f:'x', how:'Current assets ÷ current liabilities'},
+  quick:{l:'Quick ratio', v:M => M.raw.ca != null && M.raw.cl > 0 ? (M.raw.ca - (M.raw.inv0 || 0))/M.raw.cl : null, f:'x', how:'(Current assets − inventory) ÷ current liabilities'},
+  cashDebt:{l:'Cash ÷ debt', v:M => M.raw.cash != null && M.raw.debt > 0 ? M.raw.cash/M.raw.debt : null, f:'x', how:'Cash and short-term investments ÷ total debt'},
+  gwPct:{l:'Goodwill and intangibles ÷ assets', v:M => M.gwPct, f:'%', how:"Assets you can't touch, often from buying other companies"},
+  shareChg:{l:'Share count change', v:M => M.shareChg, f:'%yr', how:'Yearly change in diluted shares. Negative means buybacks'},
+  payout:{l:'Dividend payout, 5 yrs', v:M => M.raw.ni5 > 0 && M.raw.dv5 != null ? Math.abs(M.raw.dv5)/M.raw.ni5*100 : null, f:'%', how:'Dividends ÷ net income'},
+  dollar:{l:'Value added per $1 kept', v:M => M.dollar, f:'$', how:'Market value gained ÷ profits kept, 5 yrs'},
+  insiderPct:{l:'Insider ownership', v:M => M.insiderPct, f:'%', how:'Shares owned by executives and directors'},
+  fcfNI:{l:'Free cash flow ÷ net income', v:M => M.fcfNI, f:'x', how:'Cash collected per $1 of reported profit'},
+  fcfE:{l:'Free cash flow ÷ EBITDA', v:M => M.fcf != null && M.ebitda > 0 ? M.fcf/M.ebitda : null, f:'x', how:'How much of EBITDA turns into real cash'},
+  accr:{l:'Accruals ÷ assets', v:M => M.raw.ni0 != null && M.raw.ocf != null && M.raw.ta > 0 ? (M.raw.ni0 - M.raw.ocf)/M.raw.ta*100 : null, f:'%', how:'(Net income − operating cash flow) ÷ total assets. High means profit not backed by cash'},
+  arGap:{l:'Receivables growth vs. sales growth', v:M => M.arGap, f:'pts', how:'Points faster than sales'},
+  invGap:{l:'Inventory growth vs. sales growth', v:M => M.invGap, f:'pts', how:'Points faster than sales'},
+  adjGap:{l:'Adjusted EPS above official', v:M => M.adjGap, f:'%', how:'Company-adjusted EPS ÷ official EPS, minus 1'},
+  pe:{l:'P/E', v:M => M.pe, f:'x', how:'Price ÷ earnings per share'},
+  evE:{l:'EV/EBITDA', v:M => M.evE, f:'x', how:'(Market value + debt − cash) ÷ EBITDA'},
+  evS:{l:'EV/Sales', v:M => M.ev != null && M.raw.rev[0] > 0 ? M.ev/M.raw.rev[0] : null, f:'x', how:'(Market value + debt − cash) ÷ sales'},
+  pfcf:{l:'Price ÷ free cash flow', v:M => M.mcap > 0 && M.fcf > 0 ? M.mcap/M.fcf : null, f:'x', how:'Market value ÷ free cash flow'},
+  fcfY:{l:'Free cash flow yield', v:M => M.fcfY, f:'%', how:'Free cash flow ÷ market value'},
+  pb:{l:'Price-to-book', v:M => M.mcap > 0 && M.raw.eq > 0 ? M.mcap/M.raw.eq : null, f:'x', how:"Market value ÷ shareholders' equity"},
+  peg:{l:'PEG', v:M => M.peg, f:'n1', how:'P/E ÷ expected yearly EPS growth'},
+  implied:{l:'Growth the price implies', v:M => M.implied, f:'%yr', how:'Reverse DCF at a 9% yearly return'}
+};
+const SECNUM = {staying:['gm','gmChg','roic','capexS'], growth:['revG','revG1','opG','epsG'], profit:['gm','opM','ebitdaM','nm','fcfM','roic','roe'], reliab:['lossYears','vsHi','opChg','divYears'], health:['de','nde','cover','curR','quick','cashDebt','gwPct'], mgmt:['shareChg','payout','dollar','insiderPct','roe'], acct:['fcfNI','fcfE','accr','arGap','invGap','adjGap'], price:['pe','evE','evS','pfcf','fcfY','pb','peg','implied']};
+const NUMS = {moat:['gm','roic'], pricing:['gm','gmChg'], obsolete:['capexS','revG'], commodity:['gm','opM'], recurring:['lossYears','revG1'], concentration:['revG1','arGap'], runway:['revG','revG1'], pipeline:['revG','capexS'], cyclical:['lossYears','vsHi'], peak:['vsHi','opChg'], debtOk:['cashDebt','nde'], buyback:['shareChg','pe'], diworse:['gwPct','roic'], candor:['adjGap','fcfNI'], gov:['accr','adjGap'], longTerm:['capexS','roic'], hype:['pe','evS','implied']};
+const rxVal = (k, M) => { let v = null; try { v = RX[k].v(M); } catch {} return v == null || Number.isNaN(v) ? null : v; };
+const rxFmt = (k, v) => { const f = RX[k].f; if (v === Infinity) return 'No net interest';
+  return f === '%' ? `${r1(v)}%` : f === '%yr' ? `${r1(v)}% a year` : f === 'pts' ? `${v > 0 ? '+' : ''}${r1(v)} pts` : f === 'x' ? `${r1(v)}×` : f === '$' ? `$${v.toFixed(2)}` : f === 'n1' ? v.toFixed(1) : String(Math.round(v)); };
+function knHTML(sid, M){
+  const rows = (SECNUM[sid] || []).map(k => [k, rxVal(k, M)]).filter(([, v]) => v != null);
+  return rows.length ? `<div class="kn"><h4>Key numbers</h4>${rows.map(([k, v]) => `<div><span>${RX[k].l}</span><b>${rxFmt(k, v)}</b><small>${esc(RX[k].how)}</small></div>`).join('')}</div>` : '';
+}
+function numsLine(id, M){
+  const parts = (NUMS[id] || []).map(k => [k, rxVal(k, M)]).filter(([, v]) => v != null).map(([k, v]) => `${RX[k].l} ${rxFmt(k, v)}`);
+  return parts.length ? `<p class="nums">Numbers behind it: ${esc(parts.join(' · '))}</p>` : '';
+}
+const ITEMS = [
+ /* staying power */
+ {s:'staying', id:'moat', t:'moat', label:'Competitive edge',
+  mean:"An edge rivals can't copy, like a famous brand, a network or the lowest costs, protects profits for years."},
+ {s:'staying', id:'gm', t:'n', keys:['gm'], label:'Gross margin',
+  pre:C => C.fin ? FIN_SKIP : null,
+  st:(v, C) => { let s = v >= 40 ? G : v >= 20 ? O : B; if (C.M.gm3 != null && v - C.M.gm3 < -3) s = s === G ? O : B; return s; },
+  txt:(v, C) => `Keeps ${Math.round(v)}¢ of every $1 of sales after the cost of making it` + (C.M.gm3 != null ? (v - C.M.gm3 > 1 ? ', and rising.' : v - C.M.gm3 < -1 ? ', but falling.' : ', and holding steady.') : '.'),
+  mean:'High, steady gross margins are the clearest sign customers will pay up and rivals can\'t undercut it.',
+  math:C => C.M.raw.gp[0] != null && C.M.raw.rev[0] ? `Gross profit ${money(C.M.raw.gp[0])} ÷ sales ${money(C.M.raw.rev[0])}.` : ''},
+ {s:'staying', id:'pricing', t:'j', label:'Pricing power', good:true, opts:['Has it','Doesn\'t'], yes:'Can raise prices without losing customers.', no:"Can't raise prices without losing customers.", mean:'Companies that can raise prices handle inflation and competition better.'},
+ {s:'staying', id:'obsolete', t:'j', label:'Tech risk', good:false, opts:['At risk','Safe'], yes:'Could be made obsolete by new technology.', no:'Unlikely to be made obsolete.', mean:'A business has to still matter in 10 years for its profits to count.'},
+ {s:'staying', id:'commodity', t:'j', label:'Uniqueness', good:false, opts:['Commodity','Unique'], yes:'Sells a commodity, so buyers shop on price.', no:"Sells something buyers can't get identical elsewhere.", mean:'When everyone sells the same thing, price wars eat the profits.'},
+ {s:'staying', id:'recurring', t:'j', label:'Repeat customers', good:true, soft:true, opts:['Repeat buyers','One-time sales'], yes:'Customers keep coming back.', no:'Mostly one-time sales.', mean:'Repeat buying makes sales steadier and easier to predict.'},
+ {s:'staying', id:'concentration', t:'j', label:'Customer mix', good:false, opts:['Concentrated','Spread out'], yes:'Relies heavily on one customer or product.', no:'No single customer or product dominates.', mean:'Losing one big customer can sink a company that depends on it.'},
+ /* growth */
+ {s:'growth', id:'revG', t:'n', keys:['revG'], label:'Sales growth',
+  st:v => v >= 10 ? G : v >= 3 ? O : B,
+  txt:v => v < 0 ? `Sales shrinking ${P(-v)} a year.` : v < 3 ? `Sales barely growing: ${P(v)} a year.` : v < 10 ? `Sales growing steadily: ${P(v)} a year.` : `Sales growing fast: ${P(v)} a year.`,
+  mean:'Sales are where every dollar of profit starts.',
+  math:C => C.M.raw.rev[3] != null && C.M.raw.rev[0] != null ? `Sales went from ${money(C.M.raw.rev[3])} to ${money(C.M.raw.rev[0])} over 3 years.` : ''},
+ {s:'growth', id:'epsG', t:'n', keys:['epsG'], label:'Earnings growth',
+  st:v => v > 30 ? O : v >= 10 ? G : v >= 3 ? O : B,
+  txt:v => v > 30 ? `Growing very fast: ${P(v)} a year. That pace is hard to keep up.` : v >= 10 ? `Growing nicely: ${P(v)} a year.` : v >= 3 ? `Growing slowly: ${P(v)} a year.` : v >= 0 ? `Barely growing: ${P(v)} a year.` : `Shrinking ${P(-v)} a year.`,
+  none:C => C.M.epsLoss ? 'Hard to measure because of losses.' : '',
+  mean:'Over time, a stock tends to follow its earnings per share.',
+  math:C => C.M.raw.eps[3] != null && C.M.raw.eps[0] != null ? `Earnings per share went from ${usd(C.M.raw.eps[3])} to ${usd(C.M.raw.eps[0])} over 3 years.` : ''},
+ {s:'growth', id:'runway', t:'j', label:'Room to grow', good:true, opts:['Lots of room','Little room'], yes:'Plenty of room left to grow.', no:'Already close to its limits.', mean:'Growth needs a bigger market to grow into.'},
+ {s:'growth', id:'pipeline', t:'j', label:'New products', good:true, soft:true, opts:['New products','Not much new'], yes:'New products on the way.', no:'Not much new coming.', mean:'New products keep growth going as old ones mature.'},
+ /* profitability */
+ {s:'profit', id:'roic', t:'n', keys:['roic'], label:'Return on investment',
+  pre:C => C.fin ? FIN_SKIP : null,
+  st:v => v >= 15 ? G : v >= 9 ? O : B,
+  txt:v => `${v >= 15 ? 'Excellent' : v >= 9 ? 'Decent' : 'Weak'}: makes about ${Math.round(v)}¢ a year on every $1 invested.`,
+  none:C => C.M.icNeg ? 'Not measurable: its equity is negative, usually from big buybacks.' : '',
+  mean:'Above about 10¢ per $1, growth adds value. Below that, growth can destroy it.',
+  math:C => C.M.ic > 0 && C.M.raw.op[0] != null ? `Operating profit after a 21% tax rate (${money(C.M.raw.op[0]*0.79)}) ÷ money invested: debt + equity − cash (${money(C.M.ic)}).` : ''},
+ {s:'profit', id:'opM', t:'n', keys:['opM'], label:'Profit margin',
+  pre:C => C.fin ? FIN_SKIP : null,
+  st:(v, C) => { let s = v >= 15 ? G : v >= 8 ? O : (C.M.roic >= 15 ? O : B); if (C.M.trend === 'down') s = s === G ? O : B; return s; },
+  txt:(v, C) => `Keeps ${Math.round(v)}¢ of every $1 of sales${C.M.trend === 'up' ? ', and rising.' : C.M.trend === 'down' ? ', but falling.' : '.'}` + (v < 8 && C.M.roic >= 15 ? ' Thin, but it makes up for it by selling a lot.' : ''),
+  mean:'Higher margins leave more room for mistakes and price wars.',
+  math:C => C.M.opM3 != null && C.M.opM != null ? `Operating margin: ${P(C.M.opM3)} three years ago, ${P(C.M.opM)} now.` : ''},
+ {s:'profit', id:'fcfNI', t:'n', keys:['fcfNI'], label:'Cash from profits',
+  pre:C => C.fin ? FIN_SKIP : null,
+  st:v => v >= .9 ? G : v >= .6 ? O : B,
+  txt:v => v >= .9 ? `Profits turn into real cash: $${d2(v)} for every $1.` : v >= .6 ? `Only $${d2(v)} of cash for every $1 of profit.` : `Profits aren't turning into cash: $${d2(v)} per $1.`,
+  none:C => C.M.niLoss ? 'Hard to measure because of losses.' : '',
+  mean:'Cash is much harder to fake than accounting profit.',
+  math:C => C.M.fcf != null && C.M.raw.ni0 != null ? `Free cash flow ${money(C.M.fcf)} ÷ net income ${money(C.M.raw.ni0)}.` : ''},
+ {s:'profit', id:'roe', t:'n', keys:['roe'], label:'Return on equity',
+  pre:C => C.fin ? null : {st:NA, hide:true, txt:''},
+  st:v => v >= 12 ? G : v >= 8 ? O : B,
+  txt:v => `${v >= 12 ? 'Strong' : v >= 8 ? 'Decent' : 'Weak'}: earns about ${Math.round(v)}¢ a year on every $1 of shareholders' money.`,
+  mean:'For banks and insurers, this is the main measure of how profitable they are.',
+  math:C => C.M.raw.ni0 != null && C.M.raw.eq > 0 ? `Net income ${money(C.M.raw.ni0)} ÷ shareholders' equity ${money(C.M.raw.eq)}.` : ''},
+ /* reliability */
+ {s:'reliab', id:'lossYears', t:'n', keys:['lossYears'], label:'Track record',
+  st:v => v <= 0 ? G : v <= 2 ? O : B,
+  txt:v => v <= 0 ? 'Made money every year for the last 10.' : `Lost money in ${Math.round(v)} of the last 10 years.`,
+  mean:'Profits through good and bad years show a sturdy business.'},
+ {s:'reliab', id:'cyclical', t:'j', label:'Ups and downs', good:false, soft:true, opts:['Cyclical','Steady'], yes:'Rises and falls with the economy.', no:'Stays steady when the economy slows.', mean:'Cyclical companies look best at the top and worst at the bottom.'},
+ {s:'reliab', id:'peak', t:'j', label:'Peak profits', good:false, opts:['Near a peak','Not at a peak'],
+  pre:C => C.cyc === false ? {st:NA, txt:'Not a cyclical business, so this matters less.'} : null,
+  yes:'Profits are near a 10-year high and may fall.', no:"Profits aren't at a peak.",
+  mean:'For cyclical companies, record profits often come just before a drop.',
+  math:C => C.M.opM != null && C.M.hi10 ? `Margin now ${P(C.M.opM)} vs. its 10-year high of ${P(C.M.hi10)}.` : ''},
+ {s:'reliab', id:'divYears', t:'n', keys:['divYears'], label:'Dividend record',
+  st:v => v >= 10 ? G : v >= 1 ? O : NA,
+  txt:v => v >= 1 ? `Has paid a dividend for ${Math.round(v)} years${v >= 10 ? ' straight' : ''}.` : "Doesn't pay a dividend, which is normal for growing companies.",
+  mean:'A long, unbroken dividend record is a sign of steady cash.'},
+ /* financial health */
+ {s:'health', id:'nde', t:'n', keys:['nde'], label:'Debt',
+  pre:C => C.fin ? FIN_SKIP : null,
+  st:(v, C) => v <= 1 ? G : v <= 3 ? (C.cyc && v > 2 ? B : O) : B,
+  txt:(v, C) => (v <= 0 ? 'Has more cash than debt.' : v <= 1 ? `Owes very little: about ${yrs(v)} of cash profit.` : v <= 3 ? `Owes a fair amount: about ${yrs(v)} of cash profit.` : `Owes a lot: about ${yrs(v)} of cash profit.`) + (C.cyc && v > 2 ? ' Risky for a business that rises and falls with the economy.' : ''),
+  mean:'Debt is what turns a bad year into a disaster.',
+  math:C => C.M.raw.debt != null && C.M.raw.cash != null && C.M.ebitda ? `Net debt ÷ EBITDA: (${money(C.M.raw.debt)} − ${money(C.M.raw.cash)}) ÷ ${money(C.M.ebitda)}.` : ''},
+ {s:'health', id:'cover', t:'n', keys:['cover'], label:'Interest bill',
+  pre:C => C.fin ? FIN_SKIP : (C.M.cover == null && C.M.nde != null && C.M.nde <= 0 ? {st:G, txt:'Pays little or no net interest.'} : null),
+  st:v => v >= 8 ? G : v >= 3 ? O : B,
+  txt:v => v === Infinity ? 'Pays little or no interest.' : v >= 8 ? `Profit covers its interest bill ${r1(v)} times over.` : v >= 3 ? `Profit covers its interest bill ${r1(v)} times.` : `Profit barely covers its interest bill (${r1(v)} times).`,
+  mean:"If profit can't easily cover interest, lenders call the shots.",
+  math:C => C.M.ebitda && C.M.raw.intr ? `EBITDA ${money(C.M.ebitda)} ÷ interest ${money(C.M.raw.intr)}.` : ''},
+ {s:'health', id:'curR', t:'n', keys:['curR'], label:'Bills due this year',
+  pre:C => C.fin ? FIN_SKIP : null,
+  st:v => v >= 1.5 ? G : v >= .8 ? O : B,
+  txt:v => v >= .8 ? `Has $${d2(v)} on hand for every $1 due this year.` : `Has only $${d2(v)} on hand for every $1 due this year.`,
+  mean:'Shows whether it can pay what it owes over the next 12 months.',
+  math:C => C.M.raw.ca != null && C.M.raw.cl != null ? `Current assets ${money(C.M.raw.ca)} ÷ current liabilities ${money(C.M.raw.cl)}.` : ''},
+ {s:'health', id:'debtOk', t:'j', label:'Debt due soon', good:true, opts:['Can handle it','Hard to pay'], yes:'Can handle the debt due in the next 2 years.', no:'Big debt payments coming that could be hard to pay.', mean:'Having to borrow at a bad moment can force painful choices.'},
+ {s:'health', id:'gwPct', t:'n', keys:['gwPct'], label:'Real assets',
+  st:v => v <= 30 ? G : v <= 50 ? O : B,
+  txt:v => v <= 30 ? `Mostly real assets: just ${P(v)} is goodwill and intangibles.` : v <= 50 ? `${P(v)} of what it owns is goodwill and intangibles.` : `Most of what it owns (${P(v)}) is goodwill and intangibles.`,
+  mean:"Goodwill is the extra paid for past acquisitions. It can't be sold to pay bills.",
+  math:C => C.M.raw.gw != null && C.M.raw.ta != null ? `${money(C.M.raw.gw)} of ${money(C.M.raw.ta)} in total assets.` : ''},
+ /* management */
+ {s:'mgmt', id:'shareChg', t:'n', keys:['shareChg'], label:'Share count',
+  st:v => v <= -1 ? G : v <= 1 ? O : B,
+  txt:v => v <= -1 ? `Buying back shares: your slice grows about ${P(-v)} a year.` : v <= 1 ? 'Share count is about flat.' : `Issuing new shares: your slice shrinks about ${P(v)} a year.`,
+  mean:'Fewer shares means each one owns more of the company.',
+  math:C => C.M.raw.sh3 != null && C.M.raw.sh0 != null ? `Diluted shares went from ${r1(C.M.raw.sh3)}M to ${r1(C.M.raw.sh0)}M over 3 years.` : ''},
+ {s:'mgmt', id:'dollar', t:'n', keys:['dollar'], label:'Use of profits',
+  st:v => v >= 1 ? G : v >= .5 ? O : B,
+  txt:v => v < 0 ? 'Its market value fell even though it kept profits.' : v >= .5 ? `Each $1 of profit it kept added $${d2(v)} of market value.` : `Each $1 of profit it kept added only $${d2(v)} of market value.`,
+  mean:'Profit kept in the business should be worth at least $1 to owners for every $1 kept.',
+  math:C => C.M.kept > 0 && C.M.mc5 && C.M.mcap ? `Market value change ${money(C.M.mcap - C.M.mc5)} ÷ profit kept ${money(C.M.kept)}, over 5 years.` : ''},
+ {s:'mgmt', id:'buyback', t:'j', label:'Buyback timing', good:true, soft:true, opts:['Buys cheap','Buys pricey'], yes:"Buys back stock when it's cheap.", no:"Buys back stock even when it's pricey.", mean:'Buybacks only help owners when shares are bought below their value.'},
+ {s:'mgmt', id:'insiderPct', t:'n', keys:['insiderPct'], label:'Insiders',
+  pre:C => C.j('insiderBuy') === true ? {st:G, txt:'Insiders have been buying shares.' + (C.M.insiderPct != null ? ` They own ${P(C.M.insiderPct)}.` : '')} : null,
+  st:v => v >= 5 ? G : O,
+  txt:v => v >= 5 ? `Insiders own ${P(v)} of the company.` : v >= 1 ? `Insiders own ${P(v)} of the company.` : `Insiders own very little (${P(v)}).`,
+  mean:'Leaders with their own money in the stock think like owners.'},
+ {s:'mgmt', id:'diworse', t:'j', label:'Focus', good:false, opts:['Buying outside core','Focused'], yes:'Buying businesses outside its core.', no:'Sticks to what it knows.', mean:'Deals outside the core business often destroy value.'},
+ {s:'mgmt', id:'candor', t:'j', label:'Honesty', good:true, opts:['Open','Not open'], yes:'Talks openly about problems.', no:'Tends to downplay bad news.', mean:'Leaders who admit mistakes are easier to trust.'},
+ {s:'mgmt', id:'gov', t:'j', label:'Governance', good:false, opts:['Red flags','No red flags'], yes:"Red flags in how it's run.", no:"No red flags in how it's run.", mean:'Warning signs include frequent auditor changes, a weak board and complex offshore setups.'},
+ {s:'mgmt', id:'longTerm', t:'j', label:'Long-term thinking', good:true, soft:true, opts:['Long-term','Short-term'], yes:'Invests for the long run.', no:'Seems focused on the next quarter.', mean:'Companies that invest for the long run tend to build more value.'},
+ /* accounting */
+ {s:'acct', id:'adjGap', t:'n', keys:['adjGap'], label:'Adjusted profit',
+  pre:C => C.M.raw.adjNone && C.R.ov?.adjGap == null ? {st:G, txt:'Reports only the official profit number.'} : null,
+  st:v => v <= 10 ? G : v <= 25 ? O : B,
+  txt:v => v <= 10 ? 'Its own "adjusted" profit is close to the official number.' : v <= 25 ? `Its own "adjusted" profit is ${P(v)} higher than the official number.` : `Its own "adjusted" profit is ${P(v)} higher than official. That's a warning sign.`,
+  mean:'Many companies publish their own "adjusted" profit. A big gap from the official number can hide real costs.',
+  math:C => C.M.raw.adj != null && C.M.raw.eps[0] != null ? `Adjusted EPS ${usd(C.M.raw.adj)} vs. official ${usd(C.M.raw.eps[0])}.` : ''},
+ {s:'acct', id:'arGap', t:'n', keys:['arGap'], label:'Money owed by customers',
+  st:v => v <= 5 ? G : v <= 15 ? O : B,
+  txt:v => v <= 5 ? 'Growing in line with sales.' : v <= 15 ? `Growing faster than sales (${r1(v)} points more).` : `Growing much faster than sales (${r1(v)} points more).`,
+  mean:"Can mean customers aren't paying, or sales were pulled forward.",
+  math:C => C.M.arG != null && C.M.revG1 != null ? `Last year: money owed ${C.M.arG >= 0 ? '+' : ''}${P(C.M.arG)}, sales ${C.M.revG1 >= 0 ? '+' : ''}${P(C.M.revG1)}.` : ''},
+ {s:'acct', id:'invGap', t:'n', keys:['invGap'], label:'Unsold inventory',
+  pre:C => C.M.raw.noInv && C.R.ov?.invGap == null ? {st:NA, txt:"Doesn't hold inventory."} : null,
+  st:v => v <= 5 ? G : v <= 15 ? O : B,
+  txt:v => v <= 5 ? 'In line with sales.' : v <= 15 ? `Growing faster than sales (${r1(v)} points more).` : `Piling up much faster than sales (${r1(v)} points more).`,
+  mean:"Inventory piling up can mean products aren't selling.",
+  math:C => C.M.invG != null && C.M.revG1 != null ? `Last year: inventory ${C.M.invG >= 0 ? '+' : ''}${P(C.M.invG)}, sales ${C.M.revG1 >= 0 ? '+' : ''}${P(C.M.revG1)}.` : ''},
+ /* price */
+ {s:'price', id:'pePast', t:'n', keys:['pe','pe5'], label:'Price vs. its past',
+  val:C => C.M.pe > 0 && C.M.pe5 > 0 ? (C.M.pe/C.M.pe5 - 1)*100 : null,
+  st:v => v <= -10 ? G : v <= 10 ? O : B,
+  txt:(v, C) => v <= -10 ? `Cheaper than usual: ${X(C.M.pe)} earnings vs. its usual ${X(C.M.pe5)}.` : v <= 10 ? `About its usual price: ${X(C.M.pe)} earnings vs. ${X(C.M.pe5)}.` : `Pricier than usual: ${X(C.M.pe)} earnings vs. its usual ${X(C.M.pe5)}.`,
+  none:C => C.M.raw.eps[0] != null && C.M.raw.eps[0] <= 0 ? 'No profit right now, so no P/E.' : '',
+  mean:'P/E is the price you pay for $1 of yearly profit. Lower than usual can mean a bargain, or a problem.',
+  math:C => C.M.price && C.M.raw.eps[0] ? `P/E: price ${usd(C.M.price)} ÷ earnings per share ${usd(C.M.raw.eps[0])}.` : ''},
+ {s:'price', id:'peers', t:'n', keys:['evE','peerEvE'], label:'Price vs. rivals',
+  pre:C => C.fin ? FIN_SKIP : null,
+  val:C => C.M.evE > 0 && C.M.peerEvE > 0 ? (C.M.evE/C.M.peerEvE - 1)*100 : null,
+  st:v => v <= -10 ? G : v <= 10 ? O : B,
+  txt:(v, C) => v <= -10 ? `Cheaper than rivals: ${X(C.M.evE)} cash profit vs. their ${X(C.M.peerEvE)}.` : v <= 10 ? `Priced like its rivals: ${X(C.M.evE)} cash profit vs. ${X(C.M.peerEvE)}.` : `Pricier than rivals: ${X(C.M.evE)} cash profit vs. their ${X(C.M.peerEvE)}.`,
+  mean:'Compares the whole price, debt included, with cash profit (EV/EBITDA). Works across companies with different debt.',
+  math:C => C.M.ev && C.M.ebitda ? `EV/EBITDA: (market value + debt − cash = ${money(C.M.ev)}) ÷ ${money(C.M.ebitda)}.` + (Array.isArray(C.R.mkt?.peers) && C.R.mkt.peers.length ? ` Rivals: ${C.R.mkt.peers.join(', ')}.` : '') : ''},
+ {s:'price', id:'peg', t:'n', keys:['peg'], label:'Price vs. growth',
+  st:v => v <= 1 ? G : v <= 1.5 ? O : B,
+  txt:v => v <= 1 ? `Fair for its growth (PEG ${v.toFixed(1)}).` : v <= 1.5 ? `A bit high for its growth (PEG ${v.toFixed(1)}).` : `Expensive for its growth (PEG ${v.toFixed(1)}).`,
+  none:C => C.M.g != null && C.M.g <= 0 ? 'Expected growth is too low to measure this.' : '',
+  mean:'PEG divides the P/E by expected yearly growth. About 1 is fair.',
+  math:C => C.M.pe && C.M.g ? `P/E ${X(C.M.pe)} ÷ expected growth of ${P(C.M.g)} a year.` : ''},
+ {s:'price', id:'fcfY', t:'n', keys:['fcfY'], label:'Cash return',
+  pre:C => C.fin ? FIN_SKIP : null,
+  st:v => v >= 6 ? G : v >= 3.5 ? O : B,
+  txt:v => v < 0 ? 'Burning cash, so no cash return yet.' : v >= 3.5 ? `Earns ${P(v)} a year in free cash on today's price.` : `Earns only ${P(v)} a year in free cash on today's price.`,
+  mean:"Like the interest rate you'd earn if you bought the whole company.",
+  math:C => C.M.fcf != null && C.M.mcap ? `Free cash flow ${money(C.M.fcf)} ÷ market value ${money(C.M.mcap)}.` : ''},
+ {s:'price', id:'peAvg', t:'n', keys:['peAvg'], label:'Price vs. average profit',
+  st:v => v <= 15 ? G : v <= 25 ? O : B,
+  txt:v => `Costs ${X(v)} its average yearly profit of the last 3 years.`,
+  mean:'Judging on several years avoids paying up for one lucky year.',
+  math:C => C.M.price && C.M.avg3 ? `Price ${usd(C.M.price)} ÷ average EPS ${usd(C.M.avg3)}.` : ''},
+ {s:'price', id:'implied', t:'n', keys:[], label:'What the price expects',
+  pre:C => C.fin ? FIN_SKIP : null,
+  val:C => C.M.implied != null && C.M.revG != null ? C.M.implied - C.M.revG : null,
+  st:v => v > 2 ? B : v < -2 ? G : O,
+  txt:(v, C) => C.M.implied < 0 ? `The price expects cash flow to shrink. Sales are growing ${P(C.M.revG)} a year.` : v > 2 ? `The price expects ${P(C.M.implied)} growth a year. It's growing ${P(C.M.revG)}.` : v < -2 ? `The price expects only ${P(C.M.implied)} growth a year. It's growing ${P(C.M.revG)}.` : `The price expects about the growth it's delivering: ${P(C.M.implied)} vs. ${P(C.M.revG)}.`,
+  mean:'Stocks move when results beat or miss what the price already expects.',
+  math:C => C.M.implied != null ? `With a ${P(C.M.fcfY)} free cash flow yield and a 9% target return, cash flow must grow about ${P(C.M.implied)} a year, forever.` : ''},
+ {s:'price', id:'hype', t:'j', label:'Hype', good:false, opts:['Hyped','Not hyped'], yes:'Lots of hype. Prices often run ahead of reality.', no:'Not a hyped stock.', mean:'The more excited everyone is, the more good news is already in the price.'}
+];
+
+/* example */
+const EXAMPLE = {q:'Harbor Coffee', tk:'HRBR', example:true, when:0, ov:{}, jv:{}, moatOv:null, fail:[],
+  ai:'Harbor Coffee runs about 4,000 cafés, and regulars ordering through its app bring in most of its profit. It\'s a sturdy, well-run business, but growth is slowing and the price is high for that growth.',
+  fin:{revenue:[9800,9150,8600,8000], grossProfit:[4120,3800,3530,3250], operatingIncome:[1372,1400,1376,1360], netIncome:[980,946,901,834], epsDiluted:[4.6,4.3,3.95,3.55], sharesDiluted:[213,220,228,235], operatingCashFlow:1650, capex:620, depreciationAmortization:560, interestExpense:210, cash:900, totalDebt:4950, currentAssets:2300, currentLiabilities:2550, goodwillAndIntangibles:1100, totalAssets:9400, totalEquity:2900, receivables:[210,200], inventory:[720,680], adjustedEps:4.85, netIncome5ySum:4500, dividends5ySum:1500, lossYears10:1, dividendYears:12, opMargin10yHigh:17.5},
+  mkt:{price:110, marketCap:23100, sharesOutstanding:210, marketCap5yAgo:18000, pe5yAvg:28, epsGrowthNext:8, peers:['Bean Street','Morning Cup','QuickBrew'], peerEvEbitda:13, analysts:28, institutionalPct:71, insiderPct:0.4, insiderBuying:false, return1y:-18, news:'Fell after two quarters of fewer café visits.', upcoming:['Late April: first-quarter results. Are visits recovering?','Spring: new menu launch'], special:''},
+  biz:{company:'Harbor Coffee Co.', ticker:'HRBR', oneLiner:'Runs about 4,000 coffee cafés. Regulars who order through its app bring in most of the profit.', category:'stalwart', categoryWhy:'Big and steady, growing 7 to 9% a year.', financial:false, moat:['brand','switching'], moatWhy:'App rewards keep regulars coming back, and the brand lets it charge more than fast-food coffee.',
+    j:{simple:{v:true,why:'Sells coffee and food in cafés.'}, niche:{v:false}, hype:{v:false}, pricing:{v:true,why:'Raised prices twice last year with only a small dip in visits.'}, obsolete:{v:false}, commodity:{v:false}, recurring:{v:true,why:'Regulars visit several times a week.'}, concentration:{v:false}, runway:{v:false,why:'Already in most big cities.'}, pipeline:{v:true,why:'New menu launching this spring.'}, cyclical:{v:false}, debtOk:{v:true}, buyback:{v:false,why:'Bought back the most stock when the price was highest.'}, diworse:{v:false}, candor:{v:true}, gov:{v:false}, longTerm:{v:true}}}
+};
+
+/* state */
+const KEY = 'bottomup-demo-v1';
+let S = {reports:{}, recent:[], cur:'example'};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.reports) S = s; } catch {}
+S.reports.example = JSON.parse(JSON.stringify(EXAMPLE));
+if (!S.reports[S.cur]) S.cur = 'example';
+const save = () => { try { const c = {...S, reports:{...S.reports}}; delete c.reports.example; localStorage.setItem(KEY, JSON.stringify(c)); } catch {} };
+const PARTS = ['fin', 'mkt', 'biz'], FRESH = 30*864e5;
+const demoTks = () => Object.keys(window.DEMO_REPORTS || {});
+const demoList = () => andList(demoTks());
+const docId = tk => { const s = String(tk || '').toUpperCase().replace(/[^A-Z0-9_\-.~:@+]/g, '-').slice(0, 40); return s && s !== '.' && s !== '..' ? s : ''; };
+const complete = R => !!R && PARTS.every(p => R[p] && typeof R[p] === 'object');
+
+/* math */
+function compute(R){
+  const f = R.fin || {}, m = R.mkt || {};
+  const at = (k, i) => Array.isArray(f[k]) ? num(f[k][i]) : null;
+  const rev = [0,1,2,3].map(i => at('revenue', i)), op = [0,1,2,3].map(i => at('operatingIncome', i)), eps = [0,1,2,3].map(i => at('epsDiluted', i));
+  const gp = [0,3].map(i => at('grossProfit', i)); const ni0 = at('netIncome', 0), sh0 = at('sharesDiluted', 0), sh3 = at('sharesDiluted', 3);
+  const ocf = num(f.operatingCashFlow), capex = num(f.capex), da = num(f.depreciationAmortization), intr = num(f.interestExpense);
+  const cash = num(f.cash), debt = num(f.totalDebt), ca = num(f.currentAssets), cl = num(f.currentLiabilities), gw = num(f.goodwillAndIntangibles), ta = num(f.totalAssets), eq = num(f.totalEquity);
+  const ar0 = at('receivables', 0), ar1 = at('receivables', 1);
+  const noInv = f.inventory === 'none' || f.inventory === 0 || (Array.isArray(f.inventory) && num(f.inventory[0]) === 0);
+  const inv0 = noInv ? null : at('inventory', 0), inv1 = noInv ? null : at('inventory', 1);
+  const adjNone = String(f.adjustedEps ?? '').toLowerCase() === 'none';
+  const adj = adjNone ? null : num(f.adjustedEps);
+  const cagr = (a, b, n) => a > 0 && b > 0 ? (Math.pow(a/b, 1/n) - 1)*100 : null;
+  const M = {raw:{rev, op, eps, gp, ocf, capex, ni5:num(f.netIncome5ySum), dv5:num(f.dividends5ySum), inv0, ni0, sh0, sh3, intr, cash, debt, ca, cl, gw, ta, eq, adj, adjNone, noInv}};
+  M.revG = cagr(rev[0], rev[3], 3);
+  M.gm = rev[0] > 0 && gp[0] != null ? gp[0]/rev[0]*100 : null;
+  M.gm3 = rev[3] > 0 && gp[1] != null ? gp[1]/rev[3]*100 : null;
+  M.revG1 = rev[0] > 0 && rev[1] > 0 ? (rev[0]/rev[1] - 1)*100 : null;
+  M.epsG = cagr(eps[0], eps[3], 3);
+  M.epsLoss = (eps[0] != null && eps[0] <= 0) || (eps[3] != null && eps[3] <= 0);
+  M.opM = rev[0] > 0 && op[0] != null ? op[0]/rev[0]*100 : null;
+  M.opM3 = rev[3] > 0 && op[3] != null ? op[3]/rev[3]*100 : null;
+  M.trend = M.opM != null && M.opM3 != null ? (M.opM - M.opM3 > 1 ? 'up' : M.opM - M.opM3 < -1 ? 'down' : 'flat') : null;
+  M.ic = debt != null && eq != null && cash != null ? debt + eq - cash : null;
+  M.roic = op[0] != null && M.ic > 0 ? op[0]*0.79/M.ic*100 : null;
+  M.icNeg = M.ic != null && M.ic <= 0;
+  M.fcf = ocf != null && capex != null ? ocf - Math.abs(capex) : null;
+  M.fcfNI = M.fcf != null && ni0 > 0 ? M.fcf/ni0 : null;
+  M.niLoss = ni0 != null && ni0 <= 0;
+  M.roe = ni0 != null && eq > 0 ? ni0/eq*100 : null;
+  M.adjGap = adj != null && eps[0] > 0 ? (adj/eps[0] - 1)*100 : null;
+  M.arG = ar0 > 0 && ar1 > 0 ? (ar0/ar1 - 1)*100 : null;
+  M.arGap = M.arG != null && M.revG1 != null ? M.arG - M.revG1 : null;
+  M.invG = inv0 > 0 && inv1 > 0 ? (inv0/inv1 - 1)*100 : null;
+  M.invGap = M.invG != null && M.revG1 != null ? M.invG - M.revG1 : null;
+  M.ebitda = op[0] != null && da != null ? op[0] + da : null;
+  M.nde = debt != null && cash != null && M.ebitda > 0 ? (debt - cash)/M.ebitda : null;
+  M.cover = M.ebitda > 0 && intr > 0 ? M.ebitda/intr : (intr === 0 ? Infinity : null);
+  M.curR = ca > 0 && cl > 0 ? ca/cl : null;
+  M.gwPct = gw != null && ta > 0 ? gw/ta*100 : null;
+  M.shareChg = cagr(sh0, sh3, 3);
+  M.price = num(m.price);
+  const so = num(m.sharesOutstanding), mc = num(m.marketCap);
+  M.mcap = mc > 0 ? mc : (M.price > 0 && so > 0 ? M.price*so : null);
+  M.pe = M.price > 0 && eps[0] > 0 ? M.price/eps[0] : null;
+  M.avg3 = eps[0] != null && eps[1] != null && eps[2] != null ? (eps[0] + eps[1] + eps[2])/3 : null;
+  M.peAvg = M.price > 0 && M.avg3 > 0 ? M.price/M.avg3 : null;
+  M.pe5 = num(m.pe5yAvg);
+  M.g = num(m.epsGrowthNext);
+  M.fcfY = M.fcf != null && M.mcap > 0 ? M.fcf/M.mcap*100 : null;
+  M.ev = M.mcap != null && debt != null && cash != null ? M.mcap + debt - cash : null;
+  M.evE = M.ev != null && M.ebitda > 0 ? M.ev/M.ebitda : null;
+  M.peerEvE = num(m.peerEvEbitda);
+  const ni5 = num(f.netIncome5ySum), dv5 = num(f.dividends5ySum);
+  M.kept = ni5 != null && dv5 != null ? ni5 - Math.abs(dv5) : null;
+  M.mc5 = num(m.marketCap5yAgo);
+  M.dollar = M.mcap > 0 && M.mc5 > 0 && M.kept > 0 ? (M.mcap - M.mc5)/M.kept : null;
+  M.lossYears = num(f.lossYears10);
+  M.divYears = num(f.dividendYears);
+  M.hi10 = num(f.opMargin10yHigh);
+  M.insiderPct = num(m.insiderPct);
+  for (const [k, v] of Object.entries(R.ov || {})){ const n = num(v); if (n != null) M[k] = n; }
+  if (num(R.ov?.peg) == null) M.peg = M.pe > 0 && M.g > 0 ? M.pe/M.g : null;
+  M.implied = M.fcfY > 0 ? ((0.09 - M.fcfY/100)/(1 + M.fcfY/100))*100 : null;
+  M.peak = M.opM != null && M.hi10 > 0 ? M.opM >= 0.9*M.hi10 : null;
+  return M;
+}
+function ctx(R){
+  const M = compute(R), biz = R.biz || {}, jv = R.jv || {};
+  const base = k => k === 'insiderBuy' ? (typeof R.mkt?.insiderBuying === 'boolean' ? R.mkt.insiderBuying : null)
+    : k === 'peak' ? M.peak
+    : (typeof biz.j?.[k]?.v === 'boolean' ? biz.j[k].v : null);
+  const j = k => typeof jv[k] === 'boolean' ? jv[k] : base(k);
+  const moat = Array.isArray(R.moatOv) ? R.moatOv : Array.isArray(biz.moat) ? biz.moat.filter(x => MOATS[x]) : null;
+  const C = {M, R, j, moat, why:k => biz.j?.[k]?.why ? String(biz.j[k].why) : '', fin: biz.financial === true};
+  C.cyc = j('cyclical');
+  return C;
+}
+function evalItem(it, C){
+  const pre = it.pre && it.pre(C);
+  if (pre) return pre;
+  if (it.t === 'j'){
+    const v = C.j(it.id);
+    return v == null ? {st:null, txt:'Not known yet.'} : {st: v === it.good ? G : it.soft ? O : B, txt: v ? it.yes : it.no};
+  }
+  if (it.t === 'moat'){
+    if (!C.moat) return {st:null, txt:'Not known yet.'};
+    const n = C.moat.length, names = C.moat.map(k => MOATS[k].toLowerCase());
+    return n === 0 ? {st:B, txt:'No clear edge over rivals.'} : {st: n >= 2 ? G : O, txt: `${n >= 2 ? 'Strong edge' : 'Some edge'}: ${andList(names)}.`};
+  }
+  const v = it.val ? it.val(C) : C.M[it.id];
+  if (v == null || Number.isNaN(v)) return {st:null, txt:(it.none && it.none(C)) || 'Not known yet.'};
+  return {st: it.st(v, C), txt: it.txt(v, C)};
+}
+function evaluate(R){
+  const C = ctx(R), res = {};
+  for (const it of ITEMS){ try { res[it.id] = evalItem(it, C); } catch { res[it.id] = {st:null, txt:'Not known yet.'}; } }
+  const secs = {};
+  for (const s of SECS){
+    const its = ITEMS.filter(i => i.s === s.id);
+    const applicable = its.filter(i => res[i.id].st !== NA);
+    its.splice(0, its.length, ...its.filter(i => !res[i.id].hide));
+    const scored = applicable.map(i => res[i.id].st).filter(Boolean);
+    const sc = scored.length && scored.length >= Math.ceil(applicable.length/2) ? scored.reduce((a, x) => a + (x === G ? 1 : x === O ? .6 : 0), 0)/scored.length : null;
+    secs[s.id] = {sc, its};
+  }
+  const W = WTS[R.biz?.category] || WTS.default;
+  let tot = 0, wt = 0;
+  for (const s of SECS){ const sc = secs[s.id].sc; if (sc != null){ tot += sc*W[s.id]; wt += W[s.id]; } }
+  return {C, res, secs, score: wt >= 50 ? Math.round(tot/wt*100) : null};
+}
+const letter = sc => sc == null ? '?' : sc >= 85 ? 'A' : sc >= 70 ? 'B' : sc >= 55 ? 'C' : sc >= 40 ? 'D' : 'F';
+const WORD = {A:'Excellent', B:'Good', C:'Mixed', D:'Weak', F:'Poor', '?':'Not enough data'};
+const gcol = L => L === 'A' || L === 'B' ? 'var(--good)' : L === 'C' ? 'var(--ok)' : L === '?' ? 'var(--na)' : 'var(--bad)';
+const secLetter = sc => letter(sc == null ? null : Math.round(sc*100));
+
+function headline(E){
+  const g = SECS.filter(s => E.secs[s.id].sc != null).map(s => ({id:s.id, n:s.name.toLowerCase(), sc:E.secs[s.id].sc}));
+  if (!g.length) return 'Not enough data to grade yet.';
+  const strong = g.filter(x => x.sc >= .8 && x.id !== 'acct').sort((a, b) => b.sc - a.sc).slice(0, 2).map(x => x.n);
+  const weak = g.filter(x => x.sc < .6).sort((a, b) => a.sc - b.sc).slice(0, 2).map(x => x.n);
+  const tail = E.secs.price.sc == null ? " Price isn't checked yet, so the grade leaves it out." : '';
+  if (strong.length && weak.length) return `Stands out for ${andList(strong)}. Watch out for ${andList(weak)}.` + tail;
+  if (strong.length) return `Stands out for ${andList(strong)}, with no big weak spots.` + tail;
+  if (weak.length) return `Struggles with ${andList(weak)}.` + tail;
+  return 'About average across the board.' + tail;
+}
+
+/* render */
+const PART = {fin:'Financial statements', mkt:'Price and market', biz:'Business and management'};
+function render(){
+  const R = S.reports[S.cur]; if (!R) return;
+  const E = evaluate(R), C = E.C, M = C.M, biz = R.biz || {};
+  $('ex').hidden = !R.example;
+  $('refresh').hidden = true;
+  $('name').textContent = biz.company || R.q;
+  $('meta').textContent = [R.tk, M.price ? usd(M.price) + ' a share' : '', R.example ? '' : 'checked ' + new Date(R.when).toLocaleDateString(undefined, {month:'short', day:'numeric'})].filter(Boolean).join(' · ');
+  $('one').textContent = biz.oneLiner || '';
+  const tags = [];
+  if (CATN[biz.category]) tags.push(['cat', CATN[biz.category]]);
+  if (C.j('simple') === true) tags.push(['simple', 'Simple business']);
+  if (C.j('niche') === true) tags.push(['niche', 'Owns a niche']);
+  if (C.fin) tags.push(['fin', 'Bank or insurer']);
+  $('tags').innerHTML = tags.map(([k, t]) => `<button type="button" data-tag="${k}" aria-expanded="false">${esc(t)}</button>`).join('');
+  $('tagInfo').hidden = true;
+  const L = letter(E.score);
+  $('letter').textContent = L; $('letter').style.background = gcol(L);
+  $('gword').textContent = WORD[L];
+  $('gscore').textContent = E.score == null ? '' : E.score + ' / 100';
+  $('gline').textContent = headline(E);
+  $('plain').textContent = R.ai || ''; $('plain').hidden = !R.ai;
+  const fails = (R.fail || []).filter(p => !R[p]);
+  $('notice').hidden = !fails.length;
+  $('notice').innerHTML = fails.length ? `<span>Couldn't get ${esc(andList(fails.map(p => PART[p].toLowerCase())))}, so some lines say "Not known yet."</span><button type="button" id="retry">Try again</button>` : '';
+  const open = new Set([...document.querySelectorAll('.sec.open')].map(e => e.dataset.s));
+  const openIt = new Set([...document.querySelectorAll('.it.open')].map(e => e.dataset.i));
+  $('rc').innerHTML = SECS.map(s => {
+    const sc = E.secs[s.id].sc, l = secLetter(sc), its = E.secs[s.id].its, o = open.has(s.id);
+    return `<div class="sec${o ? ' open' : ''}" data-s="${s.id}"><button type="button" class="sh" aria-expanded="${o}"><span><b>${s.name}</b><small>${s.sub}</small><span class="dots" aria-hidden="true">${its.filter(i => E.res[i.id].st !== NA).map(i => `<i class="dot ${E.res[i.id].st || ''}"></i>`).join('')}</span></span><span class="pill" style="background:${gcol(l)}" aria-label="Grade ${l}">${l}</span></button><div class="items">${knHTML(s.id, E.C.M)}${its.map(i => itemHTML(i, E, openIt.has(i.id))).join('')}</div></div>`;
+  }).join('');
+  renderNews(R);
+  const seen = new Set(), src = [];
+  for (const p of ['fin', 'mkt', 'biz']) for (const s of (Array.isArray(R[p]?.sources) ? R[p].sources : [])){ const u = String(s?.url || ''); if (/^https?:\/\//.test(u) && !seen.has(u)){ seen.add(u); src.push({u, t:String(s.title || u)}); } }
+  $('srcBox').hidden = !src.length;
+  $('srcs').innerHTML = src.map(s => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('');
+  renderRecent();
+  renderRank();
+  if (S.view === 'board') renderBoard();
+}
+function itemHTML(it, E, isOpen){
+  const r = E.res[it.id], C = E.C;
+  let math = ''; try { math = it.math ? it.math(C) : ''; } catch {}
+  const why = it.t === 'j' ? C.why(it.id) : it.t === 'moat' ? String(C.R.biz?.moatWhy || '') : '';
+  return `<div class="it${isOpen ? ' open' : ''}" data-i="${it.id}"><button type="button" class="ih" aria-expanded="${isOpen}"><i class="dot ${r.st || ''}"></i><span><b>${it.label}</b><span class="r">${esc(r.txt)}</span></span></button><div class="more"><p>${esc(it.mean)}</p>${it.t !== 'n' ? numsLine(it.id, C.M) : ''}${why ? `<p>Research note: ${esc(why)}</p>` : ''}${math ? `<p class="math">${esc(math)}</p>` : ''}${fixHTML(it, C)}</div></div>`;
+}
+function fixHTML(it, C){
+  const R = C.R;
+  if (it.t === 'j'){
+    const v = C.j(it.id), mine = typeof R.jv?.[it.id] === 'boolean';
+    return `<div class="fix"><span>Disagree? Set it yourself:</span><button type="button" data-jk="${it.id}" data-v="1" aria-pressed="${v === true}">${esc(it.opts[0])}</button><button type="button" data-jk="${it.id}" data-v="0" aria-pressed="${v === false}">${esc(it.opts[1])}</button>${mine ? `<button type="button" class="reset" data-reset="${it.id}">Undo</button>` : ''}</div>`;
+  }
+  if (it.t === 'moat'){
+    const m = C.moat || [];
+    return `<div class="fix"><span>Disagree? Pick the edges it has:</span>${Object.entries(MOATS).map(([k, t]) => `<button type="button" data-moat="${k}" aria-pressed="${m.includes(k)}">${t}</button>`).join('')}<button type="button" data-moat="none" aria-pressed="${C.moat != null && !m.length}">None</button>${Array.isArray(R.moatOv) ? '<button type="button" class="reset" data-reset="moat">Undo</button>' : ''}</div>`;
+  }
+  if (!it.keys.length) return '';
+  const mine = it.keys.some(k => R.ov?.[k] != null);
+  return `<div class="fix"><span>Wrong number? Type the right one:</span>${it.keys.map(k => { const cur = C.M[k]; return `<label>${KL[k]}<input data-ov="${k}" inputmode="decimal" value="${esc(R.ov?.[k] ?? '')}" placeholder="${cur == null || cur === Infinity ? '' : r2(cur)}"></label>`; }).join('')}${mine ? `<button type="button" class="reset" data-reset="${it.keys.join(',')}">Undo</button>` : ''}</div>`;
+}
+function renderNews(R){
+  const m = R.mkt || {}, rows = [];
+  const r1y = num(m.return1y);
+  if (r1y != null || m.news) rows.push(['Past year', esc([r1y != null ? `Stock ${r1y >= 0 ? 'up' : 'down'} ${P(Math.abs(r1y))}.` : '', String(m.news || '')].filter(Boolean).join(' '))]);
+  if (Array.isArray(m.upcoming) && m.upcoming.length) rows.push(['Coming up', `<ul>${m.upcoming.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`]);
+  if (m.special) rows.push(['Special situation', esc(m.special)]);
+  const a = num(m.analysts), inst = num(m.institutionalPct);
+  if (a != null || inst != null){
+    const quiet = (a != null && a < 8) || (inst != null && inst < 40);
+    rows.push(['Attention', esc([a != null ? `${Math.round(a)} analysts follow it` : '', inst != null ? `big funds own ${P(inst)}` : ''].filter(Boolean).join(', and ') + '.' + (quiet ? ' Fairly overlooked, which is where bargains hide.' : ''))]);
+  }
+  if (Array.isArray(m.peers) && m.peers.length) rows.push(['Rivals', esc(m.peers.join(', '))]);
+  $('news').innerHTML = rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '<p class="mute" style="margin:0">Nothing found yet.</p>';
+}
+function renderRecent(){
+  const ks = S.recent.filter(k => S.reports[k]);
+  $('recent').hidden = !ks.length;
+  $('recent').innerHTML = ks.length ? '<span>Recent</span>' + ks.map(k => `<button type="button" data-open="${esc(k)}">${esc(k)}</button>`).join('') : '';
+}
+
+/* interactions */
+const msg = t => { $('msg').textContent = t; };
+document.addEventListener('click', e => {
+  const t = e.target, R = S.reports[S.cur];
+  const sh = t.closest('.sh');
+  if (sh){ const s = sh.parentElement; s.classList.toggle('open'); sh.setAttribute('aria-expanded', s.classList.contains('open')); return; }
+  const ih = t.closest('.ih');
+  if (ih){ const i = ih.parentElement; i.classList.toggle('open'); ih.setAttribute('aria-expanded', i.classList.contains('open')); return; }
+  const jb = t.closest('[data-jk]');
+  if (jb && R){ const k = jb.dataset.jk, v = jb.dataset.v === '1'; R.jv = R.jv || {}; R.jv[k] = v; R.ai = ''; save(); render(); return; }
+  const mb = t.closest('[data-moat]');
+  if (mb && R){ const k = mb.dataset.moat, cur = ctx(R).moat || []; R.moatOv = k === 'none' ? [] : cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]; R.ai = ''; save(); render(); return; }
+  const rb = t.closest('[data-reset]');
+  if (rb && R){ for (const k of rb.dataset.reset.split(',')){ if (k === 'moat') R.moatOv = null; else { if (R.jv) delete R.jv[k]; if (R.ov) delete R.ov[k]; } } save(); render(); return; }
+  const tg = t.closest('[data-tag]');
+  if (tg && R){
+    const k = tg.dataset.tag, on = tg.getAttribute('aria-expanded') !== 'true', biz = R.biz || {};
+    document.querySelectorAll('[data-tag]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    tg.setAttribute('aria-expanded', on);
+    const txt = k === 'cat' ? (biz.categoryWhy || CATD[biz.category]) : k === 'fin' ? 'Banks and insurers borrow and lend for a living, so some debt and cash checks are skipped.' : (biz.j?.[k]?.why || (k === 'simple' ? 'Easy to understand.' : 'Leads a small market that big rivals tend to ignore.'));
+    $('tagInfo').textContent = txt; $('tagInfo').hidden = !on; return;
+  }
+  const op = t.closest('[data-open]');
+  if (op){ S.cur = op.dataset.open; save(); go('report'); render(); msg(''); scrollTo({top:0, behavior:'smooth'}); return; }
+  const tr = t.closest('[data-try]');
+  if (tr){ $('q').value = tr.dataset.try; check(tr.dataset.try); return; }
+  const row = t.closest('[data-tk]');
+  if (row){ openFromBoard(row.dataset.tk); return; }
+  const pre = t.closest('[data-preset]');
+  if (pre){ $('blist').value = PRESETS[pre.dataset.preset].join(', '); renderBatch(); return; }
+  if (t.closest('#lbBtn')){ go(S.view === 'board' ? 'report' : 'board'); return; }
+  if (t.closest('#rank')){ go('board'); requestAnimationFrame(() => document.querySelector('.lb li.me')?.scrollIntoView({block:'center'})); return; }
+  if (t.closest('#lbMore')){ showAll = true; renderBoard(); return; }
+  if (t.closest('#bgo')){ startBatch(); return; }
+  if (t.closest('#bstop')){ if (batchRun) batchRun.stop(); return; }
+  if (t.closest('#retry') && R){ check(R.q, {parts:(R.fail || []).filter(p => !R[p]), existing:R}); return; }
+  if (t.closest('#refresh') && R){ check(R.q, {fresh:true}); return; }
+  if (t.closest('#cancel')){ if (busy) busy.cancel(); return; }
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset?.ov, R = S.reports[S.cur];
+  if (!k || !R) return;
+  R.ov = R.ov || {};
+  if (num(e.target.value) == null) delete R.ov[k]; else R.ov[k] = e.target.value.trim();
+  R.ai = ''; save(); render();
+});
+document.addEventListener('input', e => { if (e.target.id === 'blist') renderBatch(); });
+$('f').addEventListener('submit', e => { e.preventDefault(); check($('q').value); });
+
+/* research */
+async function getSample(){ try { return window.claude?.use ? await window.claude.use('sample') : null; } catch { return null; } }
+const JDEF = {simple:'the business is easy to understand', niche:'it dominates a niche that big rivals tend to ignore', hype:'the stock is heavily hyped or called "the next big thing"', pricing:'it can raise prices without losing many customers', obsolete:'new technology could make it obsolete within 10 years', commodity:'it mainly sells a commodity, so buyers choose on price', recurring:'customers buy again and again', concentration:'one customer or product is over about 40% of sales', runway:'it has lots of room left to grow', pipeline:'meaningful new products are coming', cyclical:'profits rise and fall a lot with the economy', debtOk:'it can cover debt due in the next 2 years from cash and cash flow', buyback:'it buys back stock mainly when the stock is cheap (null if it does not buy back stock)', diworse:'it has been buying businesses outside its core', candor:'management discusses problems openly', gov:'there are governance red flags (auditor changes, weak or captured board, related-party deals, offshore structures)', longTerm:'management invests for the long term over quarterly targets'};
+const PROMPT = {
+  fin:(q, ws) => `You are a careful financial data researcher. Find figures for the public company "${q}" from its latest annual reports (10-K or equivalent)${ws ? ', using web search (company investor relations, SEC filings, and reputable sites such as stockanalysis.com or macrotrends.net)' : ''}.
+Rules: money in USD millions (convert if it reports in another currency and say so in currencyNote); per-share values in USD; share counts in millions. Arrays hold the last 4 fiscal years, NEWEST FIRST. Use null for anything you cannot find. Never estimate or invent a number.
+Return ONLY this JSON:
+{"fiscalYears":["","","",""],"currencyNote":"","revenue":[],"grossProfit":[],"operatingIncome":[],"netIncome":[],"epsDiluted":[],"sharesDiluted":[],"operatingCashFlow":null,"capex":null,"depreciationAmortization":null,"interestExpense":null,"cash":null,"totalDebt":null,"currentAssets":null,"currentLiabilities":null,"goodwillAndIntangibles":null,"totalAssets":null,"totalEquity":null,"receivables":[latest,prior],"inventory":[latest,prior],"adjustedEps":null,"netIncome5ySum":null,"dividends5ySum":null,"lossYears10":null,"dividendYears":null,"opMargin10yHigh":null,"sources":[{"title":"","url":"https://"}]}
+Notes: grossProfit is revenue minus cost of goods sold (null for banks and insurers). capex is a positive number. cash includes short-term investments. totalDebt is short- plus long-term borrowings, not lease liabilities. totalEquity is shareholders' equity (can be negative). inventory is the string "none" if it holds no inventory. adjustedEps is the latest year's company-reported adjusted (non-GAAP) EPS, or the string "none" if it doesn't report one. netIncome5ySum and dividends5ySum cover the last 5 fiscal years. lossYears10 is how many of the last 10 years had a net loss. dividendYears is consecutive years with a dividend (0 if none). opMargin10yHigh is the highest yearly operating margin in % over the last 10 years.`,
+  mkt:(q, ws) => `Find current stock market data for the public company "${q}"${ws ? ' using web search' : ''}.
+Rules: money in USD millions, price in USD. Use null for anything you cannot find. Never guess.
+Return ONLY this JSON:
+{"asOf":"date of the price","price":null,"marketCap":null,"sharesOutstanding":null,"marketCap5yAgo":null,"pe5yAvg":null,"epsGrowthNext":null,"peers":[],"peerEvEbitda":null,"analysts":null,"institutionalPct":null,"insiderPct":null,"insiderBuying":null,"return1y":null,"news":"","upcoming":[],"special":"","sources":[{"title":"","url":"https://"}]}
+Notes: pe5yAvg is the average P/E over the last 5 years. epsGrowthNext is analysts' expected yearly EPS growth over the next 3 to 5 years, in %. peers are 3 to 5 close public competitors; peerEvEbitda is their median EV/EBITDA. insiderBuying is true if insiders were net buyers in the last 6 months. return1y is the share price change over 12 months, in %. news is one plain sentence on the main reason the price moved this year. upcoming is 2 or 3 dated events in the next 12 months, in plain words. special describes any spinoff, index removal, bankruptcy exit or other forced selling in the last year, or "".`,
+  biz:(q, ws) => `You are an equity analyst explaining the public company "${q}" to a beginner.${ws ? ' Use web search for current facts.' : ''}
+Return ONLY this JSON:
+{"company":"short official name","ticker":"","oneLiner":"what it does and how it makes money, in one sentence a 12-year-old would get","category":"","categoryWhy":"","financial":false,"moat":[],"moatWhy":"","j":{${Object.keys(JDEF).map(k => `"${k}":{"v":null,"why":""}`).join(',')}},"sources":[{"title":"","url":"https://"}]}
+Notes: category is one of slow, stalwart, fast, cyclical, turnaround, asset (Peter Lynch's six types); categoryWhy is under 15 words. financial is true for banks, insurers and other lenders. moat lists only edges with clear evidence, from: brand, switching, network, cost, scale; moatWhy is under 25 words. For each item in j, v is true or false (null only if truly unknown) and why is under 15 plain words. Meanings: ${Object.entries(JDEF).map(([k, d]) => `${k}: ${d}`).join('; ')}.`
+};
+
+let busy = null;
+function showLoading(q, parts){
+  $('lt').textContent = `Checking ${q}`;
+  $('parts').innerHTML = PARTS.filter(p => parts.includes(p)).map(p => `<li data-p="${p}" class="run"><i></i>${PART[p]}</li>`).join('');
+  $('lnote').textContent = 'Usually takes 1 to 2 minutes.';
+  $('loading').hidden = false; $('report').hidden = true; $('board').hidden = true; $('go').disabled = true; msg('');
+  scrollTo({top:0});
+}
+const setPart = (p, st) => { const li = document.querySelector(`#parts [data-p="${p}"]`); if (li) li.className = st; };
+function hideLoading(){ $('loading').hidden = true; $('go').disabled = false; showView(S.view); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function research(sample, ws, q, parts, R, onPart, ctrls){
+  const run = async p => {
+    if (onPart) onPart(p, 'run');
+    const c = new AbortController(); ctrls.push(c);
+    const timer = setTimeout(() => c.abort(), 240000);
+    try {
+      const d = await sample.json(PROMPT[p](q, ws), {...(ws ? {webSearch:true} : {}), modelTier:'complex', signal:c.signal});
+      if (!d || typeof d !== 'object' || Array.isArray(d)) throw {code:'bad'};
+      R[p] = d; if (onPart) onPart(p, 'done'); return 'ok';
+    } catch (err){ if (onPart) onPart(p, 'fail'); return err?.code || 'error'; }
+    finally { clearTimeout(timer); }
+  };
+  return Promise.all(parts.map(run));
+}
+function finish(R, q, keepTk){
+  R.fail = PARTS.filter(p => !R[p]); R.when = Date.now();
+  const tk = String(R.biz?.ticker || '').trim().toUpperCase();
+  if (!keepTk && tk && /^[A-Z0-9.\-]{1,10}$/.test(tk)) R.tk = tk;
+  return R.tk || q.toUpperCase();
+}
+function keep(key, R){
+  S.reports[key] = R; S.cur = key;
+  S.recent = [key, ...S.recent.filter(k => k !== key)].slice(0, 6);
+  for (const k of Object.keys(S.reports)) if (k !== 'example' && !S.recent.includes(k)) delete S.reports[k];
+  save();
+}
+
+async function check(q, opts = {}){
+  q = String(q || '').trim();
+  if (!q){ $('q').focus(); return; }
+  if (busy) return;
+  const existing = opts.existing || null, parts = opts.parts || PARTS;
+  if (!opts.fresh && !existing){
+    $('go').disabled = true; msg('Looking it up…');
+    const hit = await findSaved(q);
+    $('go').disabled = false; msg('');
+    if (hit){ openSaved(hit); return; }
+  }
+  const sample = await getSample();
+  if (!sample){ msg(`This demo has saved reports for ${demoList()}. The live version checks any stock.`); return; }
+  let ws = false; try { ws = !!(await sample.limits())?.webSearch; } catch {}
+  const R = existing || {q, tk:q.toUpperCase(), when:Date.now(), fin:null, mkt:null, biz:null, ov:{}, jv:{}, moatOv:null, ai:'', fail:[]};
+  showLoading(q, parts);
+  if (!ws) $('lnote').textContent = 'Web search is off, so answers come from memory and may be out of date.';
+  const ctrls = [];
+  busy = {cancelled:false, cancel(){ this.cancelled = true; ctrls.forEach(c => c.abort()); }};
+  let out = await research(sample, ws, q, parts, R, setPart, ctrls);
+  const limited = parts.filter((p, i) => out[i] === 'rate_limited');
+  if (limited.length && !busy.cancelled){
+    $('lnote').textContent = 'Busy right now. Trying again in a few seconds…';
+    await sleep(8000);
+    if (!busy.cancelled) out = out.concat(await research(sample, ws, q, limited, R, setPart, ctrls));
+  }
+  const cancelled = busy.cancelled; busy = null;
+  hideLoading();
+  if (cancelled){ msg('Stopped.'); return; }
+  if (out.includes('not_granted')){ msg('Bottom Up needs your OK to research. Tap Check again and allow it.'); return; }
+  if (!PARTS.some(p => R[p])){ msg("Couldn't find that stock. Check the ticker and try again."); return; }
+  if (!existing) R.ai = '';
+  keep(finish(R, q), R);
+  go('report'); render();
+  if (complete(R)) await saveToDb(R);
+  summarize(R, sample);
+}
+async function summarize(R, sample){
+  const E = evaluate({...R, ov:{}, jv:{}, moatOv:null}); if (E.score == null) return;
+  const secs = SECS.map(s => `${s.name}: ${secLetter(E.secs[s.id].sc)}`).join('; ');
+  const facts = ITEMS.filter(i => !E.res[i.id].hide).map(i => `${i.label}: ${E.res[i.id].txt}`).join('\n');
+  try {
+    const d = await sample.json(`Write a 2-sentence summary for a beginner investor about ${R.biz?.company || R.q}. Sentence 1: what the company does, in plain words. Sentence 2: the overall picture from its report card, naming its main strength and its main worry. Use only these facts. Friendly, simple words, no jargon, no advice to buy or sell, under 45 words in total.
+Overall grade: ${letter(E.score)} (${E.score}/100)
+Sections: ${secs}
+Details:
+${facts}
+Return ONLY JSON: {"summary":""}`, {modelTier:'default'});
+    if (d?.summary){
+      R.ai = String(d.summary).slice(0, 500); save(); if (S.reports[S.cur] === R) render();
+      if (R.saved && DB && !dbReadOnly) DB.doc('reports/' + docId(R.tk)).update({ai:R.ai}).catch(() => {});
+    }
+  } catch {}
+}
+
+/* database and leaderboard */
+let DB = null, BOARD = [], RANKS = [], boardLive = false, boardErr = '', showAll = false, synced = false, dbReadOnly = false;
+const validB = b => b && typeof b.tk === 'string' && typeof b.score === 'number' && isFinite(b.score);
+async function initDb(){
+  const D = window.DEMO_REPORTS || {};
+  BOARD = Object.values(D).map(d => { const E = evaluate({...d, ov:{}, jv:{}, moatOv:null}); return {tk:d.tk, name:String(d.biz?.company || d.tk), score:E.score, when:d.when}; })
+    .filter(validB).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  RANKS = []; BOARD.forEach((b, i) => { RANKS[i] = i && BOARD[i - 1].score === b.score ? RANKS[i - 1] : i + 1; });
+  boardLive = true; boardErr = ''; renderBoard(); renderRank();
+}
+const rankOf = tk => { const i = BOARD.findIndex(b => b.tk === tk); return i < 0 ? null : {rank:RANKS[i], n:BOARD.length}; };
+async function getSaved(id){ const d = (window.DEMO_REPORTS || {})[id]; return d && d.fin && d.mkt && d.biz ? d : null; }
+async function findSaved(q){
+  const Q = q.toUpperCase(), l = q.toLowerCase();
+  let e = BOARD.find(b => b.tk === Q);
+  if (!e && q.length >= 3) e = BOARD.find(b => b.name.toLowerCase().startsWith(l)) || BOARD.find(b => b.name.toLowerCase().includes(l));
+  const d = await getSaved(docId(e ? e.tk : Q));
+  return d || null;
+}
+function openSaved(d){
+  const tk = String(d.tk || d.q || '').toUpperCase().slice(0, 12), prev = S.reports[tk], same = prev && prev.when === d.when;
+  const R = {q:String(d.q || tk).slice(0, 80), tk, when:d.when, fin:d.fin, mkt:d.mkt, biz:d.biz, ai:typeof d.ai === 'string' ? d.ai.slice(0, 500) : '', fail:[], ov:same ? prev.ov || {} : {}, jv:same ? prev.jv || {} : {}, moatOv:same ? prev.moatOv ?? null : null, saved:true};
+  keep(tk, R); msg(''); go('report'); render(); scrollTo({top:0});
+  if (!R.ai) getSample().then(s => { if (s) summarize(R, s); });
+}
+async function openFromBoard(tk){
+  const e = BOARD.find(b => b.tk === tk), loc = S.reports[tk];
+  if (loc && complete(loc) && (!e || loc.when >= e.when)){ S.cur = tk; save(); go('report'); render(); scrollTo({top:0}); return; }
+  msg(`Opening ${tk}…`);
+  const d = await getSaved(docId(tk));
+  if (!d){ msg(`Couldn't open ${tk} right now.`); return; }
+  openSaved(d);
+}
+async function saveToDb(R){
+  if (!DB || dbReadOnly || R.example || !complete(R)) return false;
+  const id = docId(R.tk), E = evaluate({...R, ov:{}, jv:{}, moatOv:null});
+  if (!id || E.score == null) return false;
+  try {
+    await DB.doc('reports/' + id).set({q:String(R.q).slice(0, 80), tk:R.tk, when:R.when, fin:R.fin, mkt:R.mkt, biz:R.biz, ai:R.ai || ''});
+    await DB.doc('board/' + id).set({tk:R.tk, name:String(R.biz?.company || R.q).slice(0, 80), score:E.score, when:R.when});
+    R.saved = true; save(); return true;
+  } catch (err){
+    if (err?.code === 'invalid_argument') dbReadOnly = true;
+    if (err?.code === 'quota_exceeded') msg("The leaderboard is full, so this stock wasn't added.");
+    renderBoard(); return false;
+  }
+}
+async function syncLocal(){
+  for (const [k, R] of Object.entries(S.reports)){
+    if (k === 'example' || !complete(R) || R.saved || Date.now() - (R.when || 0) > FRESH) continue;
+    const e = BOARD.find(b => b.tk === R.tk);
+    if (e && e.when >= R.when) continue;
+    await saveToDb(R);
+  }
+}
+function renderRank(){
+  const R = S.reports[S.cur], el = $('rank'), r = R && !R.example ? rankOf(R.tk) : null;
+  el.hidden = !r; if (!r) return;
+  el.className = 'rank' + (r.rank <= 100 ? ' top' : '');
+  el.innerHTML = `<b>#${r.rank}</b> of ${r.n} on the leaderboard`;
+}
+function renderBoard(){
+  const R = S.reports[S.cur], me = R && !R.example ? R.tk : '', n = BOARD.length;
+  $('lbsub').textContent = n ? `${n} stock${n === 1 ? '' : 's'} in this demo, ranked by score.` : 'Saved stocks, ranked by score.';
+  const note = boardErr === 'off' ? 'Sign in to claude.ai to see the leaderboard.'
+    : boardErr === 'error' ? "Can't load the leaderboard right now."
+    : boardErr === 'slow' ? "Can't reach the leaderboard yet."
+    : !boardLive && !n ? 'Loading…'
+    : boardLive && !n ? 'No stocks yet. Check one and it shows up here.'
+    : boardErr === 'stale' ? 'This may be out of date.'
+    : dbReadOnly ? "You can view this leaderboard, but your checks won't be added." : '';
+  $('lbnote').textContent = note; $('lbnote').hidden = !note;
+  $('addlist').hidden = !DB || dbReadOnly;
+  let html = '', cut = false;
+  BOARD.forEach((b, i) => {
+    const rk = RANKS[i];
+    if (rk > 100 && !showAll) return;
+    if (rk > 100 && !cut){ cut = true; html += '<li class="cut">Top 100 ends here</li>'; }
+    const L = letter(b.score);
+    html += `<li class="${b.tk === me ? 'me' : ''}"><button type="button" data-tk="${esc(b.tk)}"><span class="rk">${rk}</span><span class="nm"><b>${esc(b.name)}</b><small>${esc(b.tk)}${b.when ? ' · ' + new Date(b.when).toLocaleDateString(undefined, {month:'short', day:'numeric'}) : ''}</small></span><span class="pill" style="background:${gcol(L)}" aria-label="Grade ${L}">${L}</span><span class="sc">${b.score}</span></button></li>`;
+  });
+  $('lb').innerHTML = html; $('lb').hidden = !html;
+  $('lbMore').hidden = showAll || !RANKS.some(r => r > 100);
+  $('lbMore').textContent = `Show all ${n}`;
+}
+function showView(v){
+  S.view = v === 'board' ? 'board' : 'report';
+  const loading = !$('loading').hidden;
+  $('report').hidden = loading || S.view !== 'report';
+  $('board').hidden = loading || S.view !== 'board';
+  $('lbBtn').textContent = S.view === 'board' ? 'Back' : 'Leaderboard';
+  $('lbBtn').setAttribute('aria-pressed', S.view === 'board');
+  if (S.view === 'board'){ renderBoard(); renderBatch(); }
+}
+function go(v){ const h = v === 'board' ? '#leaderboard' : ''; if ((location.hash || '') === h) showView(v); else location.hash = h; }
+addEventListener('hashchange', () => showView(location.hash === '#leaderboard' ? 'board' : 'report'));
+
+/* add a list */
+const PRESETS = {
+  dow:'GS CAT AMGN MSFT V TRV UNH AAPL SHW HD JPM AXP GOOGL IBM MCD AMZN JNJ HON CVX MMM PG BA CRM NVDA MRK CSCO DIS WMT KO NKE'.split(' '),
+  sp:'AAPL ABBV ABT ACN ADBE AMAT AMD AMGN AMT AMZN ANET AVGO AXP BA BAC BKNG BLK BMY BNY BRK.B C CAT CMCSA COF COP COST CRM CSCO CVS CVX DE DELL DHR DIS DUK EMR FDX GD GE GEV GILD GM GOOGL GS HD IBM INTC INTU ISRG JNJ JPM KO LIN LLY LMT LOW LRCX MA MCD MDLZ MDT META MMM MO MRK MS MSFT MU NEE NFLX NOW NVDA ORCL PANW PEP PFE PG PLTR PM QCOM RTX SBUX SCHW SNDK SO T TMO TMUS TSLA TXN UBER UNH UNP UPS USB V VZ WFC WMT XOM'.split(' ')
+};
+let batchRun = null;
+const parseList = s => [...new Set(String(s || '').toUpperCase().split(/[\s,;]+/).filter(x => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(x)))].slice(0, 150);
+function renderBatch(now){
+  const B = S.batch, running = !!batchRun, list = parseList($('blist').value);
+  $('bstop').hidden = !running; $('bgo').hidden = running;
+  const resume = B && !running && B.list.join() === list.join() && B.i < B.list.length;
+  $('bgo').textContent = resume ? `Continue (${B.list.length - B.i} left)` : list.length ? `Add ${list.length} to leaderboard` : 'Add to leaderboard';
+  if (now !== undefined) $('bstat').textContent = now;
+}
+async function startBatch(){
+  if (batchRun) return;
+  const list = parseList($('blist').value);
+  if (!list.length){ renderBatch('Type some tickers first, or pick a list.'); return; }
+  if (!DB){ renderBatch('Sign in to claude.ai to add stocks.'); return; }
+  if (dbReadOnly){ renderBatch("You can view this leaderboard, but can't add to it."); return; }
+  const sample = await getSample();
+  if (!sample){ renderBatch('Sign in to claude.ai to add stocks.'); return; }
+  let ws = false; try { ws = !!(await sample.limits())?.webSearch; } catch {}
+  if (!(S.batch && S.batch.list.join() === list.join() && S.batch.i < list.length)) S.batch = {list, i:0, added:0, failed:[]};
+  const B = S.batch, ctrls = [];
+  batchRun = {stopped:false, stop(){ this.stopped = true; ctrls.forEach(c => c.abort()); }};
+  save(); renderBatch('');
+  let why = '';
+  for (; B.i < B.list.length; B.i++){
+    if (batchRun.stopped) break;
+    const tk = B.list[B.i], have = BOARD.find(b => b.tk === tk);
+    renderBatch(`Checking ${B.i + 1} of ${B.list.length}: ${tk}`);
+    if (have && Date.now() - have.when <= FRESH) continue;
+    const R = {q:tk, tk, when:Date.now(), fin:null, mkt:null, biz:null, ov:{}, jv:{}, moatOv:null, ai:'', fail:[]};
+    let codes = [], tries = 0;
+    while (!batchRun.stopped){
+      codes = await research(sample, ws, tk, PARTS.filter(p => !R[p]), R, null, ctrls);
+      if (complete(R) || codes.includes('not_granted') || !codes.includes('rate_limited') || tries >= 2) break;
+      tries++; renderBatch(`Busy. Waiting a minute before trying ${tk} again…`); await sleep(60000);
+    }
+    if (batchRun.stopped) break;
+    if (codes.includes('not_granted')){ why = 'Allow research when asked, then tap Continue.'; break; }
+    if (complete(R)){
+      finish(R, tk, true);
+      if (await saveToDb(R)) B.added++;
+      else if (dbReadOnly){ why = "You can view this leaderboard, but can't add to it."; break; }
+    } else if (codes.includes('rate_limited')){ why = 'Too many requests right now. Tap Continue in a while.'; break; }
+    else B.failed.push(tk);
+    save();
+  }
+  const done = B.i >= B.list.length, tail = B.failed.length ? ` Couldn't check ${B.failed.slice(-10).join(', ')}.` : '';
+  batchRun = null;
+  if (done){ S.batch = null; save(); renderBatch(`Done. Added ${B.added} stock${B.added === 1 ? '' : 's'}.${tail}`); }
+  else { save(); renderBatch(why || `Stopped at ${B.i} of ${B.list.length}.${tail}`); }
+}
+
+/* boot */
+addEventListener('claude:export', e => {
+  if (S.view === 'board'){ e.detail?.setRows?.('#lb', BOARD.map((b, i) => ({Rank:RANKS[i], Company:b.name, Ticker:b.tk, Grade:letter(b.score), Score:b.score, Checked:b.when ? new Date(b.when).toLocaleDateString() : ''}))); return; }
+  const R = S.reports[S.cur]; if (!R) return; const E = evaluate(R);
+  e.detail?.setRows?.('#rc', ITEMS.filter(i => !E.res[i.id].hide).map(i => ({Section:SECS.find(s => s.id === i.s).name, Line:i.label, Result:E.res[i.id].txt, Rating:({good:'Good', ok:'Watch', bad:'Problem', na:'n/a'})[E.res[i.id].st] || 'Not known'})));
+});
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({q:$('q').value, cur:S.cur, list:$('blist').value, rep:S.reports[S.cur]?.example ? null : S.reports[S.cur]}));
+if (S.batch) $('blist').value = S.batch.list.join(', ');
+showView(location.hash === '#leaderboard' ? 'board' : 'report');
+render();
+const boot = d => { if (d?.q) $('q').value = d.q; if (d?.list) $('blist').value = d.list; if (d?.rep && d.cur && !S.reports[d.cur]) S.reports[d.cur] = d.rep; if (d?.cur && S.reports[d.cur]){ S.cur = d.cur; render(); } };
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+initDb();
+$('tries').innerHTML = '<span>Saved</span>' + demoTks().map(t => `<button type="button" data-try="${esc(t)}">${esc(t)}</button>`).join('');
+if (S.cur === 'example' && demoTks().length && !S.seen){ S.seen = true; openSaved(window.DEMO_REPORTS[demoTks()[0]]); }
+}
+</script>
+</body>
+</html>
