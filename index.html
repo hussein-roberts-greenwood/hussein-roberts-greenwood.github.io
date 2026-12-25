@@ -183,6 +183,7 @@ nav ul a:hover{background:var(--c);color:#fff}
 .tech{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 26px;padding:0;list-style:none}
 .tech li{font-size:13px;font-weight:600;padding:4px 11px;border:1.5px solid currentColor;border-radius:999px;opacity:.9}
 .go{background:var(--ac);color:var(--act);border-color:var(--ac)}
+.go+.btn{margin-left:8px}
 .dots{display:flex;gap:8px;margin-top:20px}
 .dots button{all:unset;cursor:pointer;width:36px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--fg) 22%,transparent);position:relative;overflow:hidden}
 .dots button::after{content:"";position:absolute;inset:0;background:var(--fg);transform:scaleX(0);transform-origin:left}
@@ -455,7 +456,7 @@ $('plist').innerHTML = PROJ.map((p, i) => `
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.text)}</p>${p.note ? `<p class="note">${p.note}</p>` : ''}
       <ul class="tech">${p.tech.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <a class="btn go" href="${p.url}">Open ${esc(p.name)}</a>
+      <a class="btn go" href="${p.url}">Open ${esc(p.name)}</a>${p.code ? `<a class="btn" href="${p.code}">Code</a>` : ''}
       <div class="dots" role="group" aria-label="Screens">${p.shots.map((s, k) => `<button type="button" aria-label="Show screen ${k + 1}"${k ? '' : ' class="on"'}></button>`).join('')}</div>
     </div>
   </article></div>`).join('');

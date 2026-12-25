@@ -25,13 +25,13 @@ window.SITE = {
 
   // Project cards. shots = files in img/
   projects: [
-  {name:'Bottom Up', kind:'Stock report card', url:'bottom-up/index.html', host:'bottom-up', shots:['bu-1', 'bu-2', 'bu-3'],
+  {name:'Bottom Up', code:'https://github.com/hussein-roberts-greenwood/bottom-up', kind:'Stock report card', url:'bottom-up/index.html', host:'bottom-up', shots:['bu-1', 'bu-2', 'bu-3'],
    bg:'#ffd9cf', fg:'#1a1817', ac:'#0d7680', act:'#fff',
    text:'Grades any stock A to F on 40+ checks from classic investing books.', note:'Demo with saved reports', tech:['JavaScript', 'Claude API', 'Web search']},
-  {name:'Pitch Coach', kind:'Stock pitch trainer', url:'pitch-coach/index.html', host:'pitch-coach', shots:['pc-1', 'pc-2', 'pc-3'],
+  {name:'Pitch Coach', code:'https://github.com/hussein-roberts-greenwood/pitch-coach', kind:'Stock pitch trainer', url:'pitch-coach/index.html', host:'pitch-coach', shots:['pc-1', 'pc-2', 'pc-3'],
    bg:'#0f8b96', fg:'#ffffff', ac:'#ffd23f', act:'#14213d',
    text:'Builds a buy-side pitch step by step, then a PM asks the hard questions.', note:'Demo with saved research notes', tech:['JavaScript', 'Claude API']},
-  {name:'Fragrance Atlas', kind:'Data analysis', url:'fragrance-atlas/index.html', host:'fragrance-atlas', shots:['fa-2', 'fa-3', 'fa-4'],
+  {name:'Fragrance Atlas', code:'https://github.com/hussein-roberts-greenwood/fragrance-atlas', kind:'Data analysis', url:'fragrance-atlas/index.html', host:'fragrance-atlas', shots:['fa-2', 'fa-3', 'fa-4'],
    bg:'#6d3fd6', fg:'#ffffff', ac:'#ffd23f', act:'#14213d',
    text:'24,063 perfumes: which countries get the most stars, how smells changed since 1980, and a make-your-own perfume.', note:'', tech:['Python', 'pandas', 'Regression', 'JavaScript']},
   {name:'ThermoSafe', kind:'Hackathon build', url:'thermosafe/index.html', host:'thermosafe', shots:['ts-1', 'ts-2', 'ts-3'], phone:'ts-phone', cls:'ts',
