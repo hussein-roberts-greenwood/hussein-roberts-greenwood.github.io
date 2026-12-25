@@ -33,7 +33,7 @@ window.SITE = {
    text:'Builds a buy-side pitch step by step, then a PM asks the hard questions.', note:'Demo with saved research notes', tech:['JavaScript', 'Claude API']},
   {name:'Fragrance Atlas', kind:'Data analysis', url:'fragrance-atlas/index.html', host:'fragrance-atlas', shots:['fa-2', 'fa-3', 'fa-4'],
    bg:'#6d3fd6', fg:'#ffffff', ac:'#ffd23f', act:'#14213d',
-   text:'24,063 perfumes: origins, taste trends by decade, review drivers and a perfume builder.', note:'', tech:['Python', 'pandas', 'JavaScript', 'Three.js']},
+   text:'24,063 perfumes: which countries get the most stars, how smells changed since 1980, and a make-your-own perfume.', note:'', tech:['Python', 'pandas', 'Regression', 'JavaScript']},
   {name:'ThermoSafe', kind:'Hackathon build', url:'thermosafe/index.html', host:'thermosafe', shots:['ts-1', 'ts-2', 'ts-3'], phone:'ts-phone', cls:'ts',
    bg:'#ff7a1a', fg:'#1d1206', ac:'#14213d', act:'#fff',
    text:'Clip-on heat and heart-rate sensors, a live campus map and one-tap help for outdoor workers.', note:'HackUMass XIV team project · <a href="https://github.com/DarbyCoder/ThermoSafe">Team code</a>', tech:['ESP32', 'JavaScript', 'Gemini API']}
