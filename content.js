@@ -1,7 +1,7 @@
 // Everything the site says lives here. Edit this file to update the site.
 window.SITE = {
   // contact links: leave '' to hide a button. resume: put resume.pdf in this folder, then set resume: 'resume.pdf'
-  contact: {email:'', linkedin:'', github:'https://github.com/hussein-roberts-greenwood', resume:''},
+  contact: {email:'huroberts@clarku.edu', linkedin:'', github:'https://github.com/hussein-roberts-greenwood', resume:'resume.pdf'},
 
   // Ticker pills under the hero: [label, value]
   tape: [
@@ -15,7 +15,7 @@ window.SITE = {
 
   // Time management planets. ring 0 = jobs (inner), ring 1 = clubs (outer). Logos: put img/logos/<k>.png
   orbits: [
-  {ring:0, a:200, k:'lib', icon:'book', c:'#4fa8ff', short:'Library', role:'Library Assistant', org:'Clark University, Goddard Library', url:'https://www.clarku.edu/library/archives-and-special-collections/'},
+  {ring:0, a:200, k:'lib', icon:'book', c:'#4fa8ff', short:'Library', role:'Library Assistant', org:'Clark University, Goddard Library', url:'https://commons.clarku.edu/clarkscarlets'},
   {ring:0, a:20, k:'amb', icon:'key', c:'#2fbf8f', short:'Ambassador', role:'Campus Ambassador', org:'Clark Division of Student Success', url:'https://www.clarku.edu/campus-ambassadors'},
   {ring:1, a:250, k:'dsco', mono:'DSCO', c:'#8b5cf6', short:'DSCO', role:'Vice President', org:'Data Science Collaborative (DSCO)', url:'https://www.clarku.edu/data-science/opportunities-and-services/'},
   {ring:1, a:340, k:'msa', mono:'MSA', c:'#2fb35a', short:'MSA', role:'Secretary', org:'Muslim Student Association', url:'https://clarku.edu/life-at-clark/student-clubs-and-organizations'},
@@ -27,7 +27,7 @@ window.SITE = {
   projects: [
   {name:'Bottom Up', kind:'Stock report card', url:'bottom-up/index.html', host:'bottom-up', shots:['bu-1', 'bu-2', 'bu-3'],
    bg:'#ffd9cf', fg:'#1a1817', ac:'#0d7680', act:'#fff',
-   text:'Grades any stock A to F on 30+ checks from classic investing books.', note:'Demo with saved reports', tech:['JavaScript', 'Claude API', 'Web search']},
+   text:'Grades any stock A to F on 40+ checks from classic investing books.', note:'Demo with saved reports', tech:['JavaScript', 'Claude API', 'Web search']},
   {name:'Pitch Coach', kind:'Stock pitch trainer', url:'pitch-coach/index.html', host:'pitch-coach', shots:['pc-1', 'pc-2', 'pc-3'],
    bg:'#0f8b96', fg:'#ffffff', ac:'#ffd23f', act:'#14213d',
    text:'Builds a buy-side pitch step by step, then a PM asks the hard questions.', note:'Demo with saved research notes', tech:['JavaScript', 'Claude API']},
@@ -51,7 +51,7 @@ window.SITE = {
   {w:'Jul 2026 – now', r:'Scholar, Fintech Cohort', o:'Greenwood Project', d:'About 30 applied AI labs. Capstone: AI agents for data analysis, compliance and management at a fintech.', k:'data', links:[['Greenwood Project', 'https://www.greenwoodproject.org/']]},
   {w:'Apr 2026 – now', r:'Founder', o:'Perfume oil business, Worcester, MA', d:'Turned $100 of seed money into over $1,000 in sales. Track unit costs, margins and sell-through in Excel.', k:'ent', links:[['My Fragrance Atlas', 'fragrance-atlas/index.html']]},
   {w:'Nov 2025 – Mar 2026', r:'Student Representative', o:'Clark Undergraduate Student Council', d:'Reviewed 170+ funding proposals across $1.5M in yearly grants for 2,000+ students.', k:'lead'},
-  {w:'Sep 2025 – now', r:'Library Assistant', o:'Clark University, Goddard Library', d:'Digitize archival records and label them with structured metadata.', k:'data', links:[['Archives & Special Collections', 'https://www.clarku.edu/library/archives-and-special-collections/']]},
+  {w:'Sep 2025 – now', r:'Library Assistant', o:'Clark University, Goddard Library', d:'Digitize archival records, including The Scarlet student newspaper archive, and label them with structured metadata.', k:'data', links:[['The Scarlet archive', 'https://commons.clarku.edu/clarkscarlets']]},
   {w:'Aug – Sep 2024', r:'Medical Data Management Intern', o:'BAFROW Medical Centre, The Gambia', d:'Cleaned and organized a patient database used by 1,000+ patients.', k:'data', links:[['About BAFROW', 'https://w03.ippf.org/node/6286']]},
   {w:'Jul 2023 – now', r:'Co-Founder', o:'Haven, a nonprofit in The Gambia', d:'Raised 300,000+ dalasis in aid and delivered it to 500+ people.', k:'comm'}
 ]
