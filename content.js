@@ -18,9 +18,9 @@ window.SITE = {
   {ring:0, a:200, k:'lib', icon:'book', c:'#4fa8ff', short:'Library', role:'Library Assistant', org:'Clark University, Goddard Library', url:'https://commons.clarku.edu/clarkscarlets'},
   {ring:0, a:20, k:'amb', icon:'key', c:'#2fbf8f', short:'Ambassador', role:'Campus Ambassador', org:'Clark Division of Student Success', url:'https://www.clarku.edu/campus-ambassadors'},
   {ring:1, a:250, k:'dsco', mono:'DSCO', c:'#8b5cf6', short:'DSCO', role:'Vice President', org:'Data Science Collaborative (DSCO)', url:'https://www.clarku.edu/data-science/opportunities-and-services/'},
-  {ring:1, a:340, k:'msa', mono:'MSA', c:'#2fb35a', short:'MSA', role:'Secretary', org:'Muslim Student Association', url:'https://clarku.edu/life-at-clark/student-clubs-and-organizations'},
+  {ring:1, a:340, k:'msa', mono:'MSA', c:'#c0222c', short:'MSA', role:'Secretary', org:'Muslim Student Association', url:'https://clarku.edu/life-at-clark/student-clubs-and-organizations'},
   {ring:1, a:70, k:'tie', mono:'TIE', c:'#ff7a1a', short:'TIE', role:'Secretary', org:'Technology, Innovation and Entrepreneurship (TIE)', url:'https://clarku.campuslabs.com/engage/organization/cctie'},
-  {ring:1, a:160, k:'bsu', mono:'BSU', c:'#e0313f', short:'BSU', role:'Community Outreach', org:'Black Student Union', url:'https://www.instagram.com/bsu.clarku/'}
+  {ring:1, a:160, k:'bsu', mono:'BSU', c:'#2fb35a', short:'BSU', role:'Community Outreach', org:'Black Student Union', url:'https://www.instagram.com/bsu.clarku/'}
 ],
 
   // Project cards. shots = files in img/
