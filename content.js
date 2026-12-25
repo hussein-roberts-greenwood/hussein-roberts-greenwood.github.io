@@ -1,7 +1,7 @@
 // Everything the site says lives here. Edit this file to update the site.
 window.SITE = {
   // contact links: leave '' to hide a button. resume: put resume.pdf in this folder, then set resume: 'resume.pdf'
-  contact: {email:'huroberts@clarku.edu', linkedin:'', github:'https://github.com/hussein-roberts-greenwood', resume:'resume.pdf'},
+  contact: {email:'huroberts@clarku.edu', linkedin:'https://www.linkedin.com/in/husseinroberts/', github:'https://github.com/hussein-roberts-greenwood', resume:'resume.pdf'},
 
   // Ticker pills under the hero: [label, value]
   tape: [
