@@ -253,6 +253,34 @@ nav ul a:hover{background:var(--c);color:#fff}
 </section>
 
 <style>
+/* programs: two fellowship cards */
+.progs{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.prog{position:relative;display:flex;flex-direction:column;padding:30px 30px 28px;border-radius:30px;background:radial-gradient(90% 70% at 0% 0%,color-mix(in srgb,var(--c) 34%,transparent),transparent 70%),var(--card);border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));box-shadow:var(--lift);overflow:hidden;transition:transform .35s ease,border-color .35s}
+.prog:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--c) 80%,transparent)}
+.prog::after{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--c) 45%,transparent);pointer-events:none}
+.prog .top{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.prog .mono{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 17px/1 var(--sans);letter-spacing:.03em;color:#fff;background:radial-gradient(circle at 34% 30%,color-mix(in srgb,var(--c) 45%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 50%,#000));box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 30px -4px var(--c)}
+.prog .when{display:inline-block;font-size:13px;font-weight:700;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--mute)}
+.prog h3{font:500 clamp(26px,2.6vw,32px)/1.1 var(--serif);margin:6px 0 0}
+.prog .role{font-weight:700;color:color-mix(in srgb,var(--c) 55%,#fff);margin:0 0 8px}
+.prog .about{color:var(--mute);margin:0 0 16px}
+.prog .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.prog ul.did{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px}
+.prog ul.did li{position:relative;padding-left:30px;line-height:1.45}
+.prog ul.did li::before{content:"";position:absolute;left:0;top:3px;width:19px;height:19px;border-radius:50%;background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
+.prog .end{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.prog .pills{display:flex;flex-wrap:wrap;gap:6px}
+.prog .pills span{font-size:14px;font-weight:700;padding:4px 12px;border-radius:999px;background:#fff;color:var(--ink)}
+.prog .btn{min-height:40px;font-size:14px;padding:0 16px}
+.prog .btn:hover{background:var(--c);border-color:var(--c);color:#fff}
+@media(max-width:800px){.progs{grid-template-columns:1fr;gap:18px}.prog{padding:24px 22px 22px;border-radius:26px}}
+</style>
+<section id="programs" aria-labelledby="progh">
+  <div class="ph"><h2 id="progh">Programs</h2></div>
+  <div class="progs" id="progs"></div>
+</section>
+
+<style>
 .side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
 .side figure,.side a.fig{position:relative;display:block;margin:0;padding:30px 28px 30px;min-height:290px;background:var(--c);color:#fff;border-radius:28px;box-shadow:var(--lift);overflow:hidden;text-decoration:none;transition:transform .35s ease}
 .side figure:hover,.side a.fig:hover{transform:translateY(-4px)}
@@ -501,6 +529,14 @@ document.querySelectorAll('[data-k]').forEach(a => { const v = (SITE.contact || 
 
 /* footer shows when the site last went live */
 { const d = new Date(document.lastModified); $('upd').textContent = isNaN(d) ? '' : 'Updated ' + d.toLocaleDateString('en-US', {month:'long', year:'numeric'}); }
+
+/* programs */
+$('progs').innerHTML = (SITE.programs || []).map(p => `<article class="prog" style="--c:${p.c}">
+  <div class="top"><span class="mono" aria-hidden="true">${esc(p.mono)}</span><div><span class="when">${esc(p.when)}</span><h3>${esc(p.name)}</h3></div></div>
+  <p class="role">${esc(p.role)}</p><p class="about">${esc(p.about)}</p>
+  ${p.label ? `<p class="lbl">${esc(p.label)}</p>` : ''}<ul class="did">${p.did.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+  <div class="end"><div class="pills">${p.pills.map(x => `<span>${esc(x)}</span>`).join('')}</div><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.link)} ↗</a></div>
+</article>`).join('');
 
 /* line drawings draw in when they scroll into view */
 const drawObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('on'); drawObs.unobserve(e.target); } }), {threshold:.6});
